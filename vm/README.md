@@ -13,7 +13,7 @@ Source for every GPL component is available from the upstream projects at the pi
 
 ## How it works
 
-- `overlay/etc/inittab` starts `crond` and then `cliadv-runner` as the player, `fsociety`, on the serial port.
+- `overlay/etc/inittab` starts `crond` and then `cliadv-runner` as the player, `guest`, on the serial port.
 - The runner reads one request per line: `X` plus a base64 command runs it as the player (their working directory and exported variables are restored first and saved after), and `P` plus a base64 script runs as-is (game setup and challenge checks). It answers `\036R <exit> <cwd> <stdout> <stderr>`, the last three base64-encoded. Each command gets 20 seconds.
 - `overlay/usr/local/bin/file` is a small `file` that reads a file's first bytes, since Alpine's `file` is not in the base image.
 

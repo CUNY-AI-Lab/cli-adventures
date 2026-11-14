@@ -5,7 +5,7 @@ const RealTerminal = (() => {
     'use strict';
 
     const BASE = 'static/vm/';
-    const HOME = '/home/fsociety';
+    const HOME = '/home/guest';
     const encoder = new TextEncoder();
     const decoder = new TextDecoder();
 

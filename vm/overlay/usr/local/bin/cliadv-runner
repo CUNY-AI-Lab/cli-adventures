@@ -3,7 +3,7 @@
 #   X<base64>  run a player's command with their saved cwd and variables
 #   P<base64>  run a script as-is (game setup and challenge checks)
 # Reply: \036R <exit> <cwd b64> <stdout b64> <stderr b64>
-export HOME=/home/fsociety USER=fsociety LOGNAME=fsociety SHELL=/usr/local/bin/bash
+export HOME=/home/guest USER=guest LOGNAME=guest SHELL=/usr/local/bin/bash
 export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin LANG=C.UTF-8 TERM=dumb COLUMNS=76
 mkdir -p "$HOME/.cliadv"; cd "$HOME"
 stty raw -echo 2>/dev/null

@@ -1,4 +1,4 @@
-// Bit: the little sprite who lives by the prompt. It cheers when a challenge is done,
+// Kale: the little sprite who lives by the prompt. It cheers when a challenge is done,
 // nudges after a mistake, and gives hints when clicked. When the gateway is configured
 // a small language model words its bubbles; otherwise it uses the scripted lines below.
 const BitSprite = (() => {
@@ -41,7 +41,7 @@ const BitSprite = (() => {
         let idleTimer = null;
         let request = 0;
         let asking = null;      // the model request in flight, so a newer line can cancel it
-        let hinting = false;    // one hint at a time: extra clicks while Bit thinks do nothing
+        let hinting = false;    // one hint at a time: extra clicks while Kale thinks do nothing
         let streak = { id: null, errors: 0, hints: 0, nudged: false };
 
         function setMood(mood, hold = 2400) {
@@ -106,7 +106,7 @@ const BitSprite = (() => {
             bubble.classList.remove('is-thinking');
             setSource(model);
             render(message);
-            live.textContent = `Bit says: ${message.replace(QUOTED, '$1')}`;
+            live.textContent = `Kale says: ${message.replace(QUOTED, '$1')}`;
             bubble.hidden = false;
             layout();
             setMood(mood, Math.min(hold, 4000));
@@ -124,7 +124,7 @@ const BitSprite = (() => {
             asking = controller;
             bubble.classList.add('is-thinking');
             setSource(false);
-            text.textContent = 'Bit is thinking…';
+            text.textContent = 'Kale is thinking…';
             bubble.hidden = false;
             layout();
             clearTimeout(hideTimer);
@@ -145,7 +145,7 @@ const BitSprite = (() => {
             if (streak.id !== id) streak = { id, errors: 0, hints: 0, nudged: false };
         }
 
-        // One step up the hint ladder; the coach decides how far Bit may go
+        // One step up the hint ladder; the coach decides how far Kale may go
         function hint() {
             track();
             if (asleep) {
@@ -168,7 +168,7 @@ const BitSprite = (() => {
             canvas.width = innerWidth * ratio;
             canvas.height = innerHeight * ratio;
             canvas.hidden = false;
-            const colors = ['#50fa7b', '#c3a6ff', '#ff92d0', '#f1fa8c', '#8be9fd', '#ffb86c'];
+            const colors = ['#2f6b34', '#4f9a48', '#86c96f', '#cfe3b4', '#7fbf7f'];
             const from = root.getBoundingClientRect();
             const pieces = Array.from({ length: big ? 220 : 90 }, () => {
                 const x = big ? Math.random() * innerWidth : from.left + from.width / 2;
@@ -239,7 +239,7 @@ const BitSprite = (() => {
             if (!result.error) return;
             streak.errors++;
             animate('is-shaking');
-            // The terminal already explains a first mistake, with a tip under it. Bit only
+            // The terminal already explains a first mistake, with a tip under it. Kale only
             // looks worried then, and speaks up (and asks the model) from the second one on.
             if (streak.errors === 1) { setMood('worried'); return; }
             const code = result.error.code;
@@ -287,11 +287,11 @@ const BitSprite = (() => {
 
         return {
             say, react, hint, confetti, activity, hide,
-            // During a chapter review Bit naps: no hints, no model calls
+            // During a chapter review Kale naps: no hints, no model calls
             setAsleep(on) {
                 asleep = on;
                 root.dataset.mood = on ? 'sleep' : 'idle';
-                button.setAttribute('aria-label', on ? 'Bit is napping during the review' : 'Ask Bit for a hint');
+                button.setAttribute('aria-label', on ? 'Kale is napping during the review' : 'Ask Kale for a hint');
                 if (on) hide();
             },
             setEnabled(on) {

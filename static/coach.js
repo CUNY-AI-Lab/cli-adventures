@@ -1,8 +1,8 @@
 // The coach: what the game knows about the player, kept in plain code the model never sees.
 // - Skills: a running estimate per concept, from what each command did (not what it said).
-// - The hint ladder: six steps from encouragement to the exact command. How high Bit may go
-//   is capped by the player's errors, time and skill, never by what they type to Bit.
-// - The review: when a chapter ends, Bit naps and the player does two short tasks alone,
+// - The hint ladder: six steps from encouragement to the exact command. How high Kale may go
+//   is capped by the player's errors, time and skill, never by what they type to Kale.
+// - The review: when a chapter ends, Kale naps and the player does two short tasks alone,
 //   chosen from their weakest concepts so far, earliest-taught first. Results feed skills.
 const Coach = (() => {
     'use strict';
@@ -91,7 +91,7 @@ const Coach = (() => {
             pending = null;
         }
 
-        // The highest ladder step Bit may use right now: more help after errors, time stuck
+        // The highest ladder step Kale may use right now: more help after errors, time stuck
         // or low skill; less once the concept is solid
         function cap(ctx) {
             enter(ctx.challengeId, ctx.now);
@@ -119,7 +119,7 @@ const Coach = (() => {
             }
         }
 
-        // Clicking Bit: one step further up the ladder, never past the cap
+        // Clicking Kale: one step further up the ladder, never past the cap
         function nextHint(ctx) {
             const ceiling = cap(ctx);
             const level = Math.min(ceiling, Math.max(1, here.level + 1));
@@ -132,7 +132,7 @@ const Coach = (() => {
             return { level, ceiling, held, name: LEVELS[level], text: words, reveal: level === 5 ? ctx.hint : '' };
         }
 
-        // Bit's line after a failed command: the step the cap allows, without the command itself
+        // Kale's line after a failed command: the step the cap allows, without the command itself
         function errorHint(ctx) {
             const level = Math.min(cap(ctx), 4);
             return { level, name: LEVELS[level], text: text(level, ctx) };

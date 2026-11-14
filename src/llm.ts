@@ -1,4 +1,4 @@
-// POST /api/llm: Bit's speech bubbles and the in-game agent's cloud answers, through the
+// POST /api/llm: Kale's speech bubbles and the in-game agent's cloud answers, through the
 // CAIL model gateway. Without a CAIL_GATEWAY_API_KEY secret it answers 503 and the page
 // falls back to its scripted lines, so the game never depends on a model being reachable.
 
@@ -22,10 +22,10 @@ type Field = keyof typeof LIMITS;
 const SPRITE_EVENTS: Record<string, string> = {
   error: "The player's last command failed. Say kindly what went wrong and what to try next.",
   stuck: 'The player has failed this challenge several times. Be encouraging and give a clear next step.',
-  hint: 'The player clicked Bit to ask for a hint for the current challenge.',
+  hint: 'The player clicked Kale to ask for a hint for the current challenge.',
 };
 
-const SPRITE_SYSTEM = `You are Bit, a tiny, cheerful pixel sprite who lives in CLI Adventures, a browser game that teaches beginners the command line and how AI agents work.
+const SPRITE_SYSTEM = `You are Kale, a tiny, cheerful pixel sprite who lives in CLI Adventures, a browser game that teaches beginners the command line and how AI agents work.
 You speak in one short speech bubble: one or two sentences, at most 30 words, plain text, no markdown, no emoji.
 Be warm and a little playful, never sarcastic or condescending. Skip stock praise such as "Great job", "Nailed it" or "You've got this"; say what the player did instead. Use at most one exclamation mark.
 Put commands in single quotes, like 'ls'.
@@ -72,7 +72,7 @@ export function buildRequest(body: unknown): { messages: Message[]; maxTokens: n
     const command = field(b, 'command');
     if (command) facts.push(`Last command: ${command}`, `Terminal output:\n${field(b, 'output')}`);
     return {
-      messages: [{ role: 'system', content: SPRITE_SYSTEM }, { role: 'user', content: `${facts.join('\n')}\n\nWrite Bit's speech bubble.` }],
+      messages: [{ role: 'system', content: SPRITE_SYSTEM }, { role: 'user', content: `${facts.join('\n')}\n\nWrite Kale's speech bubble.` }],
       maxTokens: 90,
       maxChars: 240,
     };

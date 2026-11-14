@@ -32,7 +32,7 @@ cp -r "$HERE/overlay/." rootfs/
 chmod 755 rootfs/usr/local/bin/* rootfs/etc/rc.cliadv
 ln -sf /sbin/init rootfs/init
 grep -q /usr/local/bin/bash rootfs/etc/shells || echo /usr/local/bin/bash >> rootfs/etc/shells
-id -u fsociety >/dev/null 2>&1 || chroot rootfs /bin/sh -c 'adduser -D -h /home/fsociety -s /usr/local/bin/bash fsociety' || true
+id -u guest >/dev/null 2>&1 || chroot rootfs /bin/sh -c 'adduser -D -h /home/guest -s /usr/local/bin/bash guest' || true
 objcopy --strip-all rootfs/usr/local/bin/bash
 rm -rf rootfs/var/cache/apk rootfs/lib/apk
 

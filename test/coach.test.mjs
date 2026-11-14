@@ -91,7 +91,7 @@ test('review tasks check end state through the shared file interface', async () 
     const io = {
         mkdir: () => {}, write: (p, t, mode) => files.set(p, { t, mode: (mode || 0o644).toString(8) }),
         isFile: p => files.has(p), read: p => files.get(p)?.t ?? null, mode: p => files.get(p)?.mode ?? '',
-        env: () => '', cwd: () => '/home/fsociety',
+        env: () => '', cwd: () => '/home/guest',
     };
     const { read, permissions, redirect, navigate } = Coach.TASKS;
     await read.setup(io);
@@ -104,7 +104,7 @@ test('review tasks check end state through the shared file interface', async () 
     assert.equal(await permissions.check(io), true);
     files.set('~/review/status.txt', { t: 'All clear\n' });
     assert.equal(await redirect.check(io), true);
-    assert.equal(await navigate.check({ ...io, cwd: () => '/home/fsociety/review/inbox' }), true);
+    assert.equal(await navigate.check({ ...io, cwd: () => '/home/guest/review/inbox' }), true);
 });
 
 test('a broken or old save starts fresh', () => {

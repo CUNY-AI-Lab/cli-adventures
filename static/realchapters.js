@@ -4,7 +4,7 @@
 const RealChapters = (() => {
     'use strict';
 
-    const H = '/home/fsociety';
+    const H = '/home/guest';
     const first = ctx => ctx.words[0];
 
     const TREASURE_SETUP = `set -e
@@ -106,7 +106,7 @@ echo '{"reward":"You have mastered basic CLI commands!","value":"$1,000,000","or
             return { ...base, id: c.id, text: c.text, hint: c.hint, done: false };
         }
 
-        promptText() { return `${RealTerminal.display(this.path)} $`; }
+        promptText() { return `${typeof Handle !== 'undefined' ? Handle.name : 'guest'}@cail:${RealTerminal.display(this.path)}$`; }
         getPath() { return RealTerminal.display(this.path); }
         cwd() { return this.path; }
     }

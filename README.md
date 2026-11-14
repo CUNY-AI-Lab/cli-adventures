@@ -13,13 +13,13 @@ A browser game that teaches the command line, then uses it to teach how AI agent
 
 Chapters unlock in order and can be replayed from the sidebar. Progress is saved in the browser, and on the player's CUNY account after CUNY Login (see Saved progress).
 
-## Bit, the sprite
+## Kale, the sprite
 
-Bit sits next to the prompt. It jumps when you complete a challenge, looks worried and explains when a command fails, gives a hint (then a bigger one) when clicked, and throws confetti when a chapter or the whole game is done. It can be switched off in the sidebar, and it stays still when the system asks for reduced motion.
+Kale sits next to the prompt. It jumps when you complete a challenge, looks worried and explains when a command fails, gives a hint (then a bigger one) when clicked, and throws confetti when a chapter or the whole game is done. It can be switched off in the sidebar, and it stays still when the system asks for reduced motion.
 
-When the Worker has a gateway key, Bit's lines and the in-game agent's cloud answers come from a fast language model (DeepSeek V4.1 Flash through the CUNY AI Lab gateway). Otherwise both use scripted lines. Challenges never depend on what the model says, so the game plays the same either way. The local model in Chapter 3 is simulated and never makes a network call, which matches what the game tells players.
+When the Worker has a gateway key, Kale's lines and the in-game agent's cloud answers come from a fast language model (DeepSeek V4.1 Flash through the CUNY AI Lab gateway). Otherwise both use scripted lines. Challenges never depend on what the model says, so the game plays the same either way. The local model in Chapter 3 is simulated and never makes a network call, which matches what the game tells players.
 
-Model-written lines carry no label. Scripted stand-ins for the agent's cloud answers say why they appeared (model not connected, busy, or no answer). Each model request is made once and never retried. Clicking Bit again while a hint is on its way does nothing; a newer line cancels an older request. After a rate limit, or three failures in a row, the game uses scripted lines for a minute or two before asking again.
+Model-written lines carry no label. Scripted stand-ins for the agent's cloud answers say why they appeared (model not connected, busy, or no answer). Each model request is made once and never retried. Clicking Kale again while a hint is on its way does nothing; a newer line cancels an older request. After a rate limit, or three failures in a row, the game uses scripted lines for a minute or two before asking again.
 
 ## Saved progress
 
@@ -35,8 +35,8 @@ The browser save is the working copy; the game never waits on the network. On th
 `static/coach.js` keeps what the game knows about a player, in plain code that the model never sees and the player's words never change. The three parts feed each other.
 
 - **Skills.** Every command counts as evidence for the concepts it uses (moving around, reading, organizing, archives, permissions, variables, processes, searching, output, scripts), in the order the chapters teach them. A success raises a concept's estimate and a failure lowers it; a success right after a big hint counts for less. The sidebar shows them under **Your skills**.
-- **The hint ladder.** Clicking Bit climbs one step at a time: the goal, then the idea, then a question, then which command, then the exact command. How high Bit may go is capped by errors on this challenge, time stuck and skill with its concept, never by what the player types. When a hint is taken up and works, the next one starts lower. When Bit's lines come from the model, it only gets the words for the allowed step, the exact command only at the top step, and any reply that names the command too early is replaced with the scripted line. Each hint is logged with whether the next command used it and whether it worked.
-- **The review.** When a chapter ends, Bit takes a nap and the player does two short tasks alone, with no hints: the weakest concepts taught so far, earliest first. Tasks set up their own files under `~/review` and check the end state, so any correct command counts, on the simulator or the real Linux. Results move skills more than a single command does. `skip` skips it.
+- **The hint ladder.** Clicking Kale climbs one step at a time: the goal, then the idea, then a question, then which command, then the exact command. How high Kale may go is capped by errors on this challenge, time stuck and skill with its concept, never by what the player types. When a hint is taken up and works, the next one starts lower. When Kale's lines come from the model, it only gets the words for the allowed step, the exact command only at the top step, and any reply that names the command too early is replaced with the scripted line. Each hint is logged with whether the next command used it and whether it worked.
+- **The review.** When a chapter ends, Kale takes a nap and the player does two short tasks alone, with no hints: the weakest concepts taught so far, earliest first. Tasks set up their own files under `~/review` and check the end state, so any correct command counts, on the simulator or the real Linux. Results move skills more than a single command does. `skip` skips it.
 
 ## Real Linux (beta)
 
@@ -54,7 +54,7 @@ Chapter 1 plays on a real Linux by default: Linux 6.12 with bash, booted inside 
 
 ## Accessibility
 
-- Terminal output is a live log, so screen readers announce results and completed challenges; Bit's lines go to a status region
+- Terminal output is a live log, so screen readers announce results and completed challenges; Kale's lines go to a status region
 - Every control is a real button, link or disclosure with a visible focus ring; a skip link jumps to the prompt
 - Tab completes names but never traps focus: on an empty prompt it moves on as usual
 - Text meets WCAG AA contrast; directories are marked with a trailing `/`, not by colour alone
@@ -65,7 +65,7 @@ Chapter 1 plays on a real Linux by default: Linux 6.12 with bash, booted inside 
 ### Cloudflare Worker (Arcade)
 
 The arcade installation is https://cli-adventures.ailab-452.workers.dev/.
-Run `npm ci`, `npm run check`, then `npm run deploy`. The Worker serves the game, exposes `/health` with its source release, and answers `POST /api/llm` for Bit and the in-game agent. Games returns to the shared arcade; CUNY Login opens the existing Lab workspace.
+Run `npm ci`, `npm run check`, then `npm run deploy`. The Worker serves the game, exposes `/health` with its source release, and answers `POST /api/llm` for Kale and the in-game agent. Games returns to the shared arcade; CUNY Login opens the existing Lab workspace.
 
 To turn the language model on, give the Worker an app key (`sk-cail-…`) from the CAIL Model Access Registry:
 
@@ -77,11 +77,11 @@ The gateway address and model are the `CAIL_GATEWAY_URL` and `LLM_MODEL` vars in
 
 ### Static hosting
 
-`index.html` and `static/` also run from any static host or GitHub Pages. Without the Worker there is no `/api/llm`, so Bit and the agent use their scripted lines.
+`index.html` and `static/` also run from any static host or GitHub Pages. Without the Worker there is no `/api/llm`, so Kale and the agent use their scripted lines.
 
 ## Technologies Used
 
-- Frontend: HTML, CSS, JavaScript. `static/engine.js` is the game (filesystem, shell, chapters), `static/sprite.js` is Bit, and `static/game.js` drives the page
+- Frontend: HTML, CSS, JavaScript. `static/engine.js` is the game (filesystem, shell, chapters), `static/sprite.js` is Kale, and `static/game.js` drives the page
 - Hosting: Cloudflare Worker (`src/index.ts`, with `src/llm.ts` for the model endpoint)
 - Tests: `npm test` plays every chapter through the engine, checks `/api/llm` against a fake gateway, checks sign-in and the My work proxy against fake Doorway and store bindings, and checks account saves against a fake store
 

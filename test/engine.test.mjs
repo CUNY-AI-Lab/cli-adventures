@@ -65,9 +65,9 @@ test('a failed command does not complete a challenge', () => {
 });
 
 test('the prompt, pwd and ~ paths agree', () => {
-    const { game, out } = play(['cd projects/', 'cd hidden_vault', 'pwd', 'cd /home/fsociety/documents', 'pwd']);
-    assert.equal(out[2], '/home/fsociety/projects/hidden_vault');
-    assert.equal(game.promptText(), '~/documents $');
+    const { game, out } = play(['cd projects/', 'cd hidden_vault', 'pwd', 'cd /home/guest/documents', 'pwd']);
+    assert.equal(out[2], '/home/guest/projects/hidden_vault');
+    assert.equal(game.promptText(), 'guest@cail:~/documents$');
 });
 
 test('mv into a folder that does not exist yet explains instead of renaming', () => {
@@ -95,7 +95,7 @@ test('pipes, redirection, globs and variables work like a shell', () => {
     assert.equal(out[0], 'mission.txt\nnotes.txt');
     assert.equal(game.read('~/greeting.txt'), 'hello\nagain');
     assert.equal(out[3].trim(), '2');
-    assert.equal(out[4], '/home/fsociety');
+    assert.equal(out[4], '/home/guest');
     assert.equal(out[5], 'hello');
 });
 
@@ -158,4 +158,16 @@ test('tab completion finishes commands, sub-commands and paths', () => {
     assert.equal(game.complete('agent lo').value, 'agent login ');
     assert.equal(game.complete('cat ~/inbox/fr').value, 'cat ~/inbox/from-the-lab.txt ');
     assert.deepEqual(game.complete('cd do').options, ['documents/', 'downloads/']);
+});
+
+test('a save from when the player was fsociety loads under the new name', () => {
+    const { game } = play(['cd documents']);
+    const old = JSON.parse(game.serialize().replaceAll('/home/guest', '/home/fsociety'));
+    old.fs.children.home.children.fsociety = old.fs.children.home.children.guest;
+    delete old.fs.children.home.children.guest;
+    old.env.USER = 'fsociety';
+    const loaded = CLIGame.load(JSON.stringify(old));
+    assert.equal(loaded.s.cwd, '/home/guest/documents');
+    assert.equal(loaded.s.env.USER, 'guest');
+    assert.equal(loaded.run('cat secret.txt').error, null);
 });

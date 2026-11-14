@@ -21,13 +21,13 @@ The arcade installation deploys directly to Cloudflare Workers at https://cli-ad
 ## Structure
 
 - `src/index.ts` — Worker entrypoint (static assets, health, `/api/llm`)
-- `src/llm.ts` — Bit's lines and the in-game agent's cloud answers through the CAIL gateway
+- `src/llm.ts` — Kale's lines and the in-game agent's cloud answers through the CAIL gateway
 - `src/account.ts` — CUNY sign-in on this origin (`/auth/*`, `/api/session`) and the scoped proxy to the My work store (`/api/work/entries`)
 - `static/cloud.js` — account saves (`CloudSave`): one item per player, revisions, the choice between two copies, bounded retries
 - `index.html` — main game page
 - `static/engine.js` — game engine (`CLIGame`: virtual filesystem, shell, commands, chapters and challenges)
 - `static/coach.js` — what the game knows about the player (`Coach`): skills per concept, the hint ladder and its cap, the hint log, and the end-of-chapter review tasks
-- `static/sprite.js` — Bit, the sprite by the prompt (bubbles, hints, jump, confetti)
+- `static/sprite.js` — Kale, the sprite by the prompt (bubbles, hints, jump, confetti)
 - `static/game.js` — page controller (terminal window, sidebar, saves, keyboard handling)
 - `static/realterm.js` — the real terminal adapter (`RealTerminal`): the v86 backend, and a stub for the lab sandbox service
 - `static/realchapters.js` — chapters played on the real terminal (`RealChapters`): setup scripts and checks against real files

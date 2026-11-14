@@ -1,11 +1,12 @@
-// Page controller: connects the terminal window, the sidebar and Bit to the CLIGame engine (engine.js)
+// Page controller: connects the terminal window, the sidebar and Kale to the CLIGame engine (engine.js)
 document.addEventListener('DOMContentLoaded', () => {
     const $ = id => document.getElementById(id);
     const output = $('output');
     const form = $('commandForm');
     const input = $('commandInput');
     const prompt = $('prompt');
-    const addressPath = $('addressPath');
+    const titlePath = $('titlePath');
+    document.querySelectorAll('.handle').forEach(el => { el.textContent = Handle.name; });
     const cwdPath = $('cwdPath');
     const statusChallenge = $('statusChallenge');
     const stepCount = $('stepCount');
@@ -127,6 +128,11 @@ document.addEventListener('DOMContentLoaded', () => {
         return line;
     }
 
+    // A success line settles in letter by letter (shimmer.js)
+    function win(text) {
+        Shimmer.settle(print('', 'is-win'), text);
+    }
+
     function echo(command) {
         const line = document.createDocumentFragment();
         line.append(element('span', view().pending ? 'prompt is-approval' : 'prompt', view().promptText()), command);
@@ -245,13 +251,13 @@ document.addEventListener('DOMContentLoaded', () => {
         prompt.classList.toggle('is-approval', !!g.pending);
         input.setAttribute('aria-label', g.pending ? 'Answer y or n' : realMode ? 'Command for real Linux' : 'Command');
         cwdPath.textContent = g.getPath();
-        addressPath.textContent = g.cwd();
+        titlePath.textContent = g.getPath();
     }
 
     function updateChallenge() {
         if (review) {
             const t = review.tasks[review.i];
-            chapterLabel.textContent = `Review · ${t.label} · Bit is napping`;
+            chapterLabel.textContent = `Review · ${t.label} · Kale is napping`;
             stepCount.textContent = `${review.i + 1} of ${review.tasks.length}`;
             progressBar.max = review.tasks.length;
             progressBar.value = review.i;
@@ -368,7 +374,7 @@ document.addEventListener('DOMContentLoaded', () => {
         saveCoach();
     }
 
-    // ---------- Review: Bit naps, the player tries two tasks alone ----------
+    // ---------- Review: Kale naps, the player tries two tasks alone ----------
 
     // The same small file interface for the simulator and the real Linux
     function simIO() {
@@ -563,7 +569,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (r.stderr.trim()) print(r.stderr.replace(/\n+$/, ''), 'is-error');
         }
         // The panel announces the next challenge, so the terminal only confirms this one
-        for (const c of r.completed) print('✓ Challenge complete', 'is-win');
+        for (const c of r.completed) win('✓ Challenge complete');
         const chapterComplete = r.done && r.completed.length ? { title: real.currentChallenge().chapter, outro: 'Finished on a real Linux machine.' } : null;
         observe(before, command, r.code === 0, r.completed.length > 0);
         if (chapterComplete) {
@@ -593,7 +599,7 @@ document.addEventListener('DOMContentLoaded', () => {
         observe(before, command, !r.error, r.completed.length > 0);
         if (r.clear) output.replaceChildren();
         if (r.output) print(r.output);
-        for (const c of r.completed) print('✓ Challenge complete', 'is-win');
+        for (const c of r.completed) win('✓ Challenge complete');
         if (r.chapterComplete) print(`★ Chapter complete: ${r.chapterComplete.title}`, 'is-chapter-done');
         if (r.gameComplete) print('★ ★ ★  Every adventure complete', 'is-chapter-done');
         // A finished chapter ends with the review; the next chapter's intro waits for it
@@ -672,7 +678,7 @@ document.addEventListener('DOMContentLoaded', () => {
         bit.activity(() => !input.value);
     });
 
-    // Clicking the terminal focuses the prompt, unless the player is selecting text or using Bit
+    // Clicking the terminal focuses the prompt, unless the player is selecting text or using Kale
     $('terminal').addEventListener('click', (e) => {
         if (window.getSelection().toString() || e.target.closest('a, button, input, .bubble')) return;
         input.focus({ preventScroll: true });
@@ -845,7 +851,7 @@ document.addEventListener('DOMContentLoaded', () => {
     refresh();
     setBit(storage.get(BIT_KEY) !== 'off');
     const greeting = setTimeout(() => {
-        bit.say(resumed ? 'Welcome back! Click me for a hint.' : "Hi, I'm Bit. Click me for a hint.", { mood: 'happy', hold: 6000 });
+        bit.say(resumed ? 'Welcome back! Click me for a hint.' : "Hi, I'm Kale. Click me for a hint.", { mood: 'happy', hold: 6000 });
     }, 900);
     form.addEventListener('submit', () => clearTimeout(greeting), { once: true });
     $('spriteButton').addEventListener('click', () => clearTimeout(greeting), { once: true });

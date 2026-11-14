@@ -4,7 +4,7 @@
 const CLIGame = (() => {
     'use strict';
 
-    const HOME = '/home/fsociety';
+    const HOME = '/home/guest';
     const SAVE_VERSION = 2;
     const CLOUD_MODEL = 'deepseek-v4.1-flash-1017';
 
@@ -367,9 +367,22 @@ chmod +x ~/.cache/.kworker-gpu
         }
     }
 
+    // Saves made when the player was called fsociety keep their files under the new name
+    function renameHome(data) {
+        const homes = data && data.fs && data.fs.children && data.fs.children.home && data.fs.children.home.children;
+        if (!homes || !homes.fsociety || homes.guest) return;
+        homes.guest = homes.fsociety;
+        delete homes.fsociety;
+        const moved = path => typeof path === 'string' ? path.replace(/^\/home\/fsociety(?=\/|$)/, HOME) : path;
+        data.cwd = moved(data.cwd);
+        if (data.env) { data.env.HOME = HOME; data.env.USER = 'guest'; }
+        if (data.agent) { data.agent.keyFile = moved(data.agent.keyFile); data.agent.index = moved(data.agent.index); }
+    }
+
     CLIGame.load = function (json) {
         try {
             const data = typeof json === 'string' ? JSON.parse(json) : json;
+            renameHome(data);
             if (data && data.version === SAVE_VERSION && data.fs && data.fs.type === 'dir' && Number.isInteger(data.chapter) && CHAPTERS[data.chapter]) {
                 const game = new CLIGame(data);
                 // A save that can't describe itself is treated as broken
@@ -393,7 +406,7 @@ chmod +x ~/.cache/.kworker-gpu
             version: SAVE_VERSION,
             fs: createWorld(),
             cwd: HOME,
-            env: { HOME, USER: 'fsociety', PATH: '/usr/local/bin:/usr/bin', SHELL: '/bin/bash' },
+            env: { HOME, USER: 'guest', PATH: '/usr/local/bin:/usr/bin', SHELL: '/bin/bash' },
             procs: [
                 { pid: 1, cpu: 0.0, mem: '12M', cmd: 'init' },
                 { pid: 311, cpu: 0.1, mem: '5M', cmd: '-bash' },
@@ -412,7 +425,7 @@ chmod +x ~/.cache/.kworker-gpu
     function createWorld() {
         return dir({
             home: dir({
-                fsociety: dir({
+                guest: dir({
                     'notes.txt': file("Welcome to CLI Adventures!\nType 'help' to see available commands."),
                     'mission.txt': file(MISSION),
                     documents: dir({
@@ -515,7 +528,7 @@ chmod +x ~/.cache/.kworker-gpu
     };
 
     proto.promptText = function () {
-        return this.pending ? this.pending.prompt : `${this.getPath()} $`;
+        return this.pending ? this.pending.prompt : `${typeof Handle !== 'undefined' ? Handle.name : 'guest'}@cail:${this.getPath()}$`;
     };
 
     // ---------- Running input ----------
@@ -1014,7 +1027,7 @@ chmod +x ~/.cache/.kworker-gpu
                 return { info: dim(had ? 'removed all scheduled jobs' : 'there were no scheduled jobs') };
             }
             if (flags.has('l')) {
-                if (!this.s.cron.length) return { info: dim('no crontab for fsociety (no scheduled jobs)') };
+                if (!this.s.cron.length) return { info: dim('no crontab for guest (no scheduled jobs)') };
                 return { out: this.s.cron.join('\n') };
             }
             return fail('crontab: use -l to list jobs or -r to remove them', 'usage', 'There is no editor in this game, so -e is not available.');

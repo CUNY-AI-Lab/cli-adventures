@@ -40,7 +40,7 @@ test('a sprite request reaches the gateway with the game facts and comes back as
     assert.equal(calls[0].init.headers.authorization, 'Bearer sk-cail-test');
     assert.equal(calls[0].body.model, 'deepseek-v4.1-flash-1017');
     assert.match(calls[0].body.messages[1].content, /Last command: cd docs/);
-    assert.match(calls[0].body.messages[0].content, /You are Bit/);
+    assert.match(calls[0].body.messages[0].content, /You are Kale/);
     assert.match(calls[0].body.messages[1].content, /What you may reveal: Use 'cd', then the right name/);
     assert.doesNotMatch(calls[0].body.messages[1].content, /Official hint/);
 });
