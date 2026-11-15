@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 
 const Coach = createRequire(import.meta.url)('../static/coach.js');
 
-const CTX = { challengeId: '0:cd', challenge: 'Go into any directory from home', hint: "Type 'cd documents'", now: 0 };
+const CTX = { challengeId: '0:cd', challenge: 'Change into a directory in your home directory', hint: "Type 'cd documents'", now: 0 };
 const at = (seconds, extra = {}) => ({ ...CTX, now: seconds * 1000, ...extra });
 
 test('commands map to the concepts they exercise, including pipes and redirects', () => {
@@ -20,9 +20,22 @@ test('the ladder climbs one step per click, starts at the goal, and never passes
     const steps = [1, 2, 3, 4].map(() => coach.nextHint(at(0)));
     // A fresh player with no errors: cap is 2 (1, plus 1 for an untested concept)
     assert.deepEqual(steps.map(s => s.level), [1, 2, 2, 2]);
-    assert.equal(steps[0].text, 'The goal: Go into any directory from home');
-    assert.match(steps[2].text, /Give it a try first/, 'a repeat at the cap says so');
+    assert.equal(steps[0].text, 'So. Change into a directory in your home directory. I wonder which command does that.');
+    assert.notEqual(steps[2].text, steps[3].text, 'each click at the cap says something new');
+    assert.match(steps[2].text, /Commands menu/, 'and points at the page');
     assert.ok(steps.every(s => s.reveal === ''), 'no step below the top reveals the command');
+});
+
+test('clicking on at the cap walks the page pointers, with no colons and no answer', () => {
+    const coach = Coach.create();
+    const said = Array.from({ length: 9 }, () => coach.nextHint(at(0, { cwd: '~/documents' })));
+    assert.ok(said.every(s => s.level <= 2 && s.reveal === ''));
+    assert.ok(said.every(s => !/[:;\n]/.test(s.text)), 'no colons, semicolons or line breaks');
+    assert.ok(said.every(s => s.text.length <= 100), 'short');
+    assert.ok(said.every(s => !s.text.includes('cd documents')), 'the command is held back');
+    assert.ok(said.some(s => s.text.includes("you're in ~/documents")), 'one pointer reads the current folder');
+    assert.equal(new Set(said.slice(2, 7).map(s => s.text)).size, 5, 'five different pointers before any repeat');
+    assert.equal(said[7].text, said[2].text, 'then round again');
 });
 
 test('errors and time stuck raise the cap; only the top step names the command', () => {

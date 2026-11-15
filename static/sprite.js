@@ -4,16 +4,16 @@
 const BitSprite = (() => {
     'use strict';
 
-    const CHEERS = ['Nice one!', 'Yes! You got it.', 'Beep! That worked.', 'Smooth.', "That's the one!", 'Beep boop: correct!', 'Ooh, tidy work.', 'Done. On to the next one.'];
+    const CHEERS = ['Nice one!', 'Yes! You got it.', 'Beep! That worked.', 'Smooth.', "That's the one!", 'Beep boop. Correct.', 'Ooh, tidy work.', 'Done. On to the next one.'];
 
     const ERROR_LINES = {
         not_found: "Hmm, I can't find that name here. 'ls' shows the exact spellings.",
-        not_dir: "That's a file, not a folder. Files are for 'cat', folders are for 'cd'.",
-        is_dir: "That one's a folder! 'ls' peeks inside, 'cd' steps in.",
+        not_dir: "That's a file, not a directory. Files get 'cat', directories get 'cd'.",
+        is_dir: "That one's a directory. 'ls' lists it, 'cd' changes into it.",
         file_as_command: "Files aren't commands! Put 'cat' in front to read it.",
-        dir_as_command: "That's a folder name. Put 'cd' in front to go there.",
+        dir_as_command: "That's a directory name. Put 'cd' in front to change into it.",
         missing_arg: 'Almost! That command needs a name after it.',
-        permission: 'Locked! Read the tip under the error; it says what to change.',
+        permission: 'Locked! The tip under the error says what to change.',
         syntax: 'A quote or symbol is missing. Quotes come in pairs!',
         not_installed: "That program isn't installed yet.",
         unsafe: 'Phew, pkg said no. Unverified packages are risky!',
@@ -30,6 +30,25 @@ const BitSprite = (() => {
     const QUOTED = /(?<=^|[\s(])'([^'\n]+?)'(?=[\s.,;:!?)]|$)/g;
     const stripAnsi = text => text.replace(/\u001b\[[\d;]*m/g, '');
 
+    const HELLOS = [
+        "Howdy there, partner! I'm Kale. Ready for adventure?",
+        "Well, look who wandered in. I'm Kale. Shall we?",
+        'Ahoy! Kale here. The prompt awaits.',
+        "Greetings, traveller. I'm Kale, and I know things.",
+        "Oh good, a human. I'm Kale. Let's cause some output.",
+        'Salutations! Kale, at your service. Mostly.',
+        "Hello, hello. I'm Kale, your leafy sidekick.",
+        "Psst. I'm Kale. Stick with me, I photosynthesize.",
+    ];
+    const HELLOS_AGAIN = [
+        'Back again, partner? Kale kept your spot warm.',
+        'Welcome back! The prompt missed you. I was fine.',
+        'Ah, the return. Kale remembers everything.',
+        'Howdy again! Same terminal, fresh courage.',
+    ];
+    const IDLE_WAITS = [45000, 120000];
+    const IDLE_WINDOW = 5 * 60000;
+
     const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -42,7 +61,9 @@ const BitSprite = (() => {
         let request = 0;
         let asking = null;      // the model request in flight, so a newer line can cancel it
         let hinting = false;    // one hint at a time: extra clicks while Kale thinks do nothing
-        let streak = { id: null, errors: 0, hints: 0, nudged: false };
+        let streak = { id: null, errors: 0, misses: 0, hints: 0 };
+        const arrived = Date.now();
+        let nudges = 0;         // idle check-ins so far this visit
 
         function setMood(mood, hold = 2400) {
             root.dataset.mood = mood;
@@ -142,7 +163,7 @@ const BitSprite = (() => {
 
         function track() {
             const id = context().challengeId;
-            if (streak.id !== id) streak = { id, errors: 0, hints: 0, nudged: false };
+            if (streak.id !== id) streak = { id, errors: 0, misses: 0, hints: 0 };
         }
 
         // One step up the hint ladder; the coach decides how far Kale may go
@@ -236,20 +257,24 @@ const BitSprite = (() => {
                 say("The agent is asking permission. Read exactly what it wants to run, then answer 'y' or 'n'.", { mood: 'worried', hold: 14000 });
                 return;
             }
-            if (!result.error) return;
+            if (!result.error) {
+                // Commands that work but do not solve it: after three, Kale checks in once
+                if (!asleep && ++streak.misses === 3) hint();
+                return;
+            }
             streak.errors++;
             animate('is-shaking');
             // The terminal already explains a first mistake, with a tip under it. Kale only
             // looks worried then, and speaks up (and asks the model) from the second one on.
             if (streak.errors === 1) { setMood('worried'); return; }
             const code = result.error.code;
-            let fallback = ERROR_LINES[code] || "Not quite. Click me if you'd like a hint!";
+            let fallback = ERROR_LINES[code] || 'Hm. Not that. Click me and I might say more.';
             if (code === 'unknown_command' && result.events[0] && result.events[0].meta.suggestion) {
                 fallback = `I don't know '${result.error.cmd}'. Did you mean '${result.events[0].meta.suggestion}'?`;
             }
             const step = ladder.onError();
-            if (!ERROR_LINES[code] && code !== 'unknown_command') fallback = `Not quite. ${step.text}`;
-            if (streak.errors >= 3) fallback = `Tricky one! ${step.text} Click me for more.`;
+            if (!ERROR_LINES[code] && code !== 'unknown_command') fallback = `Hm. ${step.text}`;
+            if (streak.errors >= 3) fallback = `${step.text} Click me for more.`;
             if (code === 'no_match' || code === 'guarded' || code === 'unsafe') {
                 say(fallback, { mood: 'worried' });
                 return;
@@ -262,17 +287,23 @@ const BitSprite = (() => {
             );
         }
 
-        // A gentle nudge after a quiet minute on the same challenge
+        // Kale checks in when a new arrival goes quiet: the next scripted hint after 45
+        // seconds, one more two minutes later, and only in the first five minutes of a visit.
+        // These never call the model, and never fire while the tab is hidden, the player is
+        // typing, or a bubble is already up. After that Kale waits to be clicked.
         function activity(inputEmpty) {
             clearTimeout(idleTimer);
-            if (!enabled) return;
+            if (!enabled || nudges >= IDLE_WAITS.length) return;
+            const wait = IDLE_WAITS[nudges];
+            if (Date.now() + wait - arrived > IDLE_WINDOW) return;
             idleTimer = setTimeout(() => {
-                track();
-                if (!streak.nudged && inputEmpty() && bubble.hidden) {
-                    streak.nudged = true;
-                    say('Psst. Stuck? Click me for a hint.', { mood: 'idle', hold: 7000 });
+                if (!asleep && !hinting && !document.hidden && inputEmpty() && bubble.hidden) {
+                    nudges++;
+                    track();
+                    say(ladder.next().text, { mood: 'idle', hold: 12000 });
                 }
-            }, 60000);
+                activity(inputEmpty);
+            }, wait);
         }
 
         root.addEventListener('animationend', e => {
@@ -287,6 +318,7 @@ const BitSprite = (() => {
 
         return {
             say, react, hint, confetti, activity, hide,
+            greet(again) { say(pick(again ? HELLOS_AGAIN : HELLOS), { mood: 'happy', hold: 6000 }); },
             // During a chapter review Kale naps: no hints, no model calls
             setAsleep(on) {
                 asleep = on;

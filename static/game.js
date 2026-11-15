@@ -851,7 +851,8 @@ document.addEventListener('DOMContentLoaded', () => {
     refresh();
     setBit(storage.get(BIT_KEY) !== 'off');
     const greeting = setTimeout(() => {
-        bit.say(resumed ? 'Welcome back! Click me for a hint.' : "Hi, I'm Kale. Click me for a hint.", { mood: 'happy', hold: 6000 });
+        bit.greet(resumed);
+        bit.activity(() => !input.value);
     }, 900);
     form.addEventListener('submit', () => clearTimeout(greeting), { once: true });
     $('spriteButton').addEventListener('click', () => clearTimeout(greeting), { once: true });

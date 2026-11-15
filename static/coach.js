@@ -2,6 +2,7 @@
 // - Skills: a running estimate per concept, from what each command did (not what it said).
 // - The hint ladder: six steps from encouragement to the exact command. How high Kale may go
 //   is capped by the player's errors, time and skill, never by what they type to Kale.
+//   A click at the cap gets a pointer to the page instead (the menus, Tab, the path).
 // - The review: when a chapter ends, Kale naps and the player does two short tasks alone,
 //   chosen from their weakest concepts so far, earliest-taught first. Results feed skills.
 const Coach = (() => {
@@ -12,35 +13,35 @@ const Coach = (() => {
     // Concepts in the order the chapters teach them; `chapter` is where each first appears
     const CONCEPTS = [
         { id: 'navigate', label: 'Moving around', chapter: 0, commands: ['cd', 'pwd', 'ls'],
-          idea: "This one is about moving around: 'ls' shows what's here, 'cd' changes folder, 'pwd' says where you are.",
-          question: "Where are you now, and where do you need to be? 'pwd' and 'ls' can tell you." },
+          idea: "'ls' lists, 'cd' changes directory, 'pwd' prints where you are. One of those, surely.",
+          question: "I wonder where you are right now. 'pwd' knows." },
         { id: 'read', label: 'Reading files', chapter: 0, commands: ['cat', 'less', 'head', 'tail'],
-          idea: "This one is about reading: 'cat' prints a file's contents.",
-          question: 'Which file holds what you need, and is it in this folder?' },
+          idea: "'cat' prints a file. Suspiciously useful here.",
+          question: "Which file has it, and is it even in this directory?" },
         { id: 'organize', label: 'Making and moving files', chapter: 0, commands: ['mkdir', 'touch', 'cp', 'mv', 'rm'],
-          idea: "This one is about organizing: 'mkdir' makes folders, 'cp' copies, 'mv' moves or renames.",
-          question: 'What should exist when you are done, and where should it be?' },
+          idea: "'mkdir' makes a directory, 'cp' copies, 'mv' moves or renames. Pick your tool.",
+          question: "What should exist when you're done, and where?" },
         { id: 'archives', label: 'Archives', chapter: 0, commands: ['unzip', 'zip', 'tar'],
-          idea: "This one is about archives: 'unzip' unpacks a .zip next to it.",
-          question: 'Which folder holds the archive? Unpacking works best from there.' },
+          idea: "'unzip' extracts a .zip where it sits. Just saying.",
+          question: "I wonder which directory the archive is in." },
         { id: 'permissions', label: 'Permissions', chapter: 1, commands: ['chmod'],
-          idea: "This one is about permissions: 'ls -l' shows who may read a file, 'chmod' changes it.",
-          question: "Who should be able to read this file? 'ls -l' shows who can now." },
+          idea: "'ls -l' shows permissions, 'chmod' changes them. Funny how that works.",
+          question: "Who can read that file right now? 'ls -l' will tell on them." },
         { id: 'environment', label: 'Variables and programs', chapter: 1, commands: ['export', 'env', 'which', 'pkg', 'agent'],
-          idea: "This one is about your environment: 'export NAME=value' sets a variable, 'which' finds a program.",
-          question: 'Which name and value does the program expect?' },
+          idea: "'export NAME=value' sets a variable, 'which' locates a program. Worth a thought.",
+          question: "What name and value is the program expecting?" },
         { id: 'processes', label: 'Processes and disk', chapter: 2, commands: ['ps', 'kill', 'df', 'du', 'models'],
-          idea: "This one is about what's running and what fits: 'ps' lists processes, 'df -h' shows free space.",
-          question: 'What is running, or how much room is there? Which command tells you?' },
+          idea: "'ps' lists processes, 'df -h' reports free disk space. One of them knows.",
+          question: "What's running, and what's free? Something reports that." },
         { id: 'search', label: 'Searching text', chapter: 3, commands: ['grep', 'wc', 'find'],
-          idea: "This one is about searching: 'grep word file' prints the lines that contain the word.",
-          question: 'Which word would appear on the line you want?' },
+          idea: "'grep word file' prints the matching lines. I wonder what word you'd pick.",
+          question: "What word would be on the line you want?" },
         { id: 'redirect', label: 'Writing output to files', chapter: 4, commands: ['echo'],
-          idea: "This one is about output: '>' saves a command's output to a file, '>>' adds to the end.",
-          question: 'What text should end up in which file?' },
+          idea: "'>' writes output to a file, '>>' appends. Small difference, large regrets.",
+          question: "What text, into which file?" },
         { id: 'scripts', label: 'Scripts and schedules', chapter: 5, commands: ['sh', 'crontab', 'file', 'curl'],
-          idea: "This one is about programs that run on their own: 'crontab -l' lists scheduled jobs, 'file' says what a file really is.",
-          question: 'What runs without you starting it, and where is it set up?' },
+          idea: "'crontab -l' lists scheduled jobs, 'file' identifies what a file really is. Trust neither blindly.",
+          question: "What runs without being asked, and who scheduled it?" },
     ];
     const BY_ID = Object.fromEntries(CONCEPTS.map(c => [c.id, c]));
     const BY_COMMAND = {};
@@ -72,6 +73,19 @@ const Coach = (() => {
         return { command, program, needsArg: command.includes(' '), concept: BY_COMMAND[program] || null };
     }
 
+    // A challenge as a full sentence, whatever punctuation it came with
+    const sentence = text => String(text).trim().replace(/[.:;,]*$/, '.');
+
+    // What Kale says when clicked again before the player has earned the next step: pointers
+    // to the page itself, in order, then round again. None of them names the answer.
+    const ASIDES = [
+        () => "The Commands menu lists everything you've learned. Just a thought.",
+        () => 'Two letters, then Tab. The shell finishes your sentences.',
+        ctx => `The status bar says you're in ${ctx.cwd || '~'}. I wonder if that's the right place.`,
+        () => 'Up arrow recalls your last command. Typos are fixable.',
+        () => "I know the answer. I'm being difficult. Try something, or open Hint under the challenge.",
+    ];
+
     const normalize = text => String(text).toLowerCase().replace(/[`'"]/g, '').replace(/\s+/g, ' ').trim();
 
     function create(saved) {
@@ -79,7 +93,7 @@ const Coach = (() => {
         try { s = saved ? JSON.parse(saved) : null; } catch (_) { s = null; }
         if (!s || s.v !== KEY_VERSION) s = { v: KEY_VERSION, skills: {}, log: [], reviews: [] };
         // Per-challenge working state is not saved: a reload starts the ladder fresh
-        let here = { id: null, start: 0, errors: 0, level: -1 };
+        let here = { id: null, start: 0, errors: 0, level: -1, asides: 0 };
         let pending = null; // the last hint shown, until the next command shows whether it was used
 
         const skill = id => (Object.hasOwn(s.skills, id) ? s.skills[id] : START);
@@ -87,7 +101,7 @@ const Coach = (() => {
 
         function enter(id, now) {
             if (here.id === id) return;
-            here = { id, start: now, errors: 0, level: -1 };
+            here = { id, start: now, errors: 0, level: -1, asides: 0 };
             pending = null;
         }
 
@@ -108,12 +122,12 @@ const Coach = (() => {
             const h = hintCommand(ctx.hint);
             const concept = BY_ID[h.concept];
             switch (LEVELS[level]) {
-                case 'encourage': return "You're on the right track. Read the challenge once more; you can do this.";
-                case 'restate': return `The goal: ${ctx.challenge}`;
-                case 'concept': return concept ? concept.idea : `Think about which command fits: ${ctx.challenge.toLowerCase()}`;
-                case 'question': return concept ? concept.question : 'What do you know so far, and what do you still need to find out?';
+                case 'encourage': return 'Closer than it looks. Read it once more.';
+                case 'restate': return `So. ${sentence(ctx.challenge)} I wonder which command does that.`;
+                case 'concept': return concept ? concept.idea : `${sentence(ctx.challenge)} I wonder what does that.`;
+                case 'question': return concept ? concept.question : 'What do you know so far, and what is still a mystery?';
                 case 'approach': return h.program
-                    ? `Use '${h.program}'${h.needsArg ? ', then the right name after it. Which name fits?' : ' on its own.'}`
+                    ? `'${h.program}'${h.needsArg ? ', plus an argument. I wonder which one.' : ', all by itself. Bold.'}`
                     : ctx.hint;
                 default: return ctx.hint;
             }
@@ -128,7 +142,9 @@ const Coach = (() => {
             s.shown = (s.shown || 0) + 1;
             const h = hintCommand(ctx.hint);
             pending = { challenge: ctx.challengeId, level, program: h.program, at: ctx.now };
-            const words = text(level, ctx) + (held && level < 5 ? " Give it a try first; if it doesn't work, I can say more." : '');
+            // At the cap a click still earns something new: the next pointer to the page itself
+            const aside = held && level < 5;
+            const words = aside ? ASIDES[here.asides++ % ASIDES.length](ctx) : text(level, ctx);
             return { level, ceiling, held, name: LEVELS[level], text: words, reveal: level === 5 ? ctx.hint : '' };
         }
 
@@ -212,7 +228,7 @@ const Coach = (() => {
     const TASKS = {
         navigate: {
             modes: ['sim', 'real'],
-            text: 'Go into the folder review/inbox (it is inside your home folder).',
+            text: 'Change into the directory review/inbox, inside your home directory.',
             setup: io => io.mkdir('~/review/inbox'),
             check: async io => (await io.cwd()).endsWith('/review/inbox'),
         },
@@ -224,7 +240,7 @@ const Coach = (() => {
         },
         organize: {
             modes: ['sim', 'real'],
-            text: 'Make a folder review/keep and copy review/notes.txt into it.',
+            text: 'Create a directory review/keep and copy review/notes.txt into it.',
             setup: io => io.write('~/review/notes.txt', 'Keep this one.\n'),
             check: io => io.isFile('~/review/keep/notes.txt'),
         },
