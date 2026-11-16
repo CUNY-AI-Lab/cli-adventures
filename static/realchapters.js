@@ -17,21 +17,21 @@ Type 'help' to see available commands.
 TXT
 cat > mission.txt <<'TXT'
 MISSION BRIEFING:
-A precious treasure.json file has been stolen from the archive.zip/relics folder!
-The thief has hidden it in the hidden_vault directory.
+The treasure.json file belongs in archive/relics.
+Find hidden_vault inside projects. The stolen treasure and archive.zip are both there.
 
 Your mission:
 1. Find and recover the treasure.json file
-2. Use unzip command to extract the archive.zip
-3. Create a 'relics' directory inside the extracted archive if it doesn't exist
-4. Move the treasure.json file to its rightful place in archive/relics
+2. Stay in hidden_vault and extract archive.zip
+3. Still in hidden_vault, create archive/relics
+4. Move treasure.json into archive/relics without changing directory
 
 Good luck, agent!
 TXT
 echo "The password is 'opensesame'" > documents/secret.txt
 printf '%%PDF-1.7\n%% a manual\n' > documents/manual.pdf
 printf '\\377\\330\\377\\340 an image' > downloads/image.jpg
-echo 'UEsDBBQAAAAIAIOiUV35SZJhQwAAAEUAAAASAAAAYXJjaGl2ZS9SRUFETUUudHh0cyxKzsgsS1VIzs8rSc0rKdZTCMlILU5VSMvMSS1WKE8tSlUoSk3OLwMyUhTSivJzFRLzgCg5E6hYobiyuCQ1V48LAFBLAwQUAAAACACDolFdprZgnikAAAAtAAAAEAAAAGFyY2hpdmUvZGF0YS5jc3bLLEnN1SlLzClN5UosKMhJ1THkSkrMA0IdI66SotTE4tIioJgBGHABAFBLAQIUAxQAAAAIAIOiUV35SZJhQwAAAEUAAAASAAAAAAAAAAAAAACAAQAAAABhcmNoaXZlL1JFQURNRS50eHRQSwECFAMUAAAACACDolFdprZgnikAAAAtAAAAEAAAAAAAAAAAAAAAgAFzAAAAYXJjaGl2ZS9kYXRhLmNzdlBLBQYAAAAAAgACAH4AAADKAAAAAAA=' | base64 -d > downloads/archive.zip
+echo 'UEsDBBQAAAAIAIOiUV35SZJhQwAAAEUAAAASAAAAYXJjaGl2ZS9SRUFETUUudHh0cyxKzsgsS1VIzs8rSc0rKdZTCMlILU5VSMvMSS1WKE8tSlUoSk3OLwMyUhTSivJzFRLzgCg5E6hYobiyuCQ1V48LAFBLAwQUAAAACACDolFdprZgnikAAAAtAAAAEAAAAGFyY2hpdmUvZGF0YS5jc3bLLEnN1SlLzClN5UosKMhJ1THkSkrMA0IdI66SotTE4tIioJgBGHABAFBLAQIUAxQAAAAIAIOiUV35SZJhQwAAAEUAAAASAAAAAAAAAAAAAACAAQAAAABhcmNoaXZlL1JFQURNRS50eHRQSwECFAMUAAAACACDolFdprZgnikAAAAtAAAAEAAAAAAAAAAAAAAAgAFzAAAAYXJjaGl2ZS9kYXRhLmNzdlBLBQYAAAAAAgACAH4AAADKAAAAAAA=' | base64 -d > projects/hidden_vault/archive.zip
 cat > projects/README.md <<'TXT'
 # Project Documentation
 Use 'ls' to list files
@@ -52,9 +52,9 @@ echo '{"reward":"You have mastered basic CLI commands!","value":"$1,000,000","or
                 cd_parent: ctx => first(ctx) === 'cd' && ctx.words[1] === '..' && ctx.code === 0,
                 mission_brief: ctx => first(ctx) === 'cat' && ctx.code === 0 && /mission\.txt/.test(ctx.line),
                 find_treasure: ctx => ctx.cwd === `${H}/projects/hidden_vault`,
-                unzip_archive: ctx => ctx.probe('test -d "$HOME/downloads/archive"'),
-                create_relics: ctx => ctx.probe('test -d "$HOME/downloads/archive/relics"'),
-                mission_complete: ctx => ctx.probe('test -f "$HOME/downloads/archive/relics/treasure.json"'),
+                unzip_archive: ctx => ctx.probe('test -d "$HOME/projects/hidden_vault/archive"'),
+                create_relics: ctx => ctx.probe('test -d "$HOME/projects/hidden_vault/archive/relics"'),
+                mission_complete: ctx => ctx.probe('test -f "$HOME/projects/hidden_vault/archive/relics/treasure.json" && test ! -e "$HOME/projects/hidden_vault/treasure.json"'),
             },
         },
     ];
@@ -102,7 +102,7 @@ echo '{"reward":"You have mastered basic CLI commands!","value":"$1,000,000","or
             const list = this.challenges();
             const c = list[this.step];
             const base = { chapterIndex: this.chapter, chapter: this.sim[this.chapter].title, chapters: this.sim.length, total: list.length, index: this.step };
-            if (!c) return { ...base, done: true, text: "That's every real-terminal challenge so far. Keep exploring: this is a real Linux.", hint: "Try 'uname -a', 'ps', or write a script with echo and >." };
+            if (!c) return { ...base, done: true, text: "That’s every Linux challenge so far. Keep exploring.", hint: "Try 'uname -a', 'ps', or write a script with echo and >." };
             return { ...base, id: c.id, text: c.text, hint: c.hint, done: false };
         }
 

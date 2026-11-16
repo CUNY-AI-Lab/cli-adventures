@@ -77,7 +77,42 @@
         root.requestAnimationFrame(tick);
     }
 
-    const api = { settle, frame, glow, behind, HALF_WIDTH, REST };
+    // A ragged trailing edge travels from right to left, then removes the notice.
+    function fray(line, text) {
+        if (!line.isConnected) return;
+        if (root.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { line.remove(); return; }
+        line.classList.remove('is-settled');
+        const shown = document.createElement('span');
+        shown.setAttribute('aria-hidden', 'true');
+        const chars = Array.from(text);
+        const cells = chars.map(char => {
+            const cell = document.createElement('span');
+            cell.className = 'shimmer-cell'; cell.textContent = char;
+            cell.style.display = 'inline-block'; cell.style.whiteSpace = 'pre';
+            shown.append(cell); return cell;
+        });
+        line.replaceChildren(shown);
+        let start;
+        function tick(now) {
+            if (!line.isConnected) return;
+            start ??= now;
+            const elapsed = now - start;
+            cells.forEach((cell, i) => {
+                const delay = (chars.length - 1 - i) * 32;
+                const age = Math.max(0, Math.min(1, (elapsed - delay) / 420));
+                const noise = Math.sin(i * 37 + Math.floor(elapsed / 45) * 17);
+                cell.style.opacity = String(age ? Math.max(0, REST * (1 - age) * (.75 + .25 * noise)) : .5);
+                cell.style.transform = `translate(${age * noise * 3}px,${-age * age * (2 + i % 4)}px)`;
+                cell.style.setProperty('--glow', String(Math.sin(age * Math.PI) * .6));
+                cell.textContent = age > .2 && age < .8 && noise > .45 ? (i % 2 ? '·' : '˙') : chars[i];
+            });
+            if (elapsed < chars.length * 32 + 420) root.requestAnimationFrame(tick);
+            else line.remove();
+        }
+        root.requestAnimationFrame(tick);
+    }
+
+    const api = { settle, fray, frame, glow, behind, HALF_WIDTH, REST };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else root.Shimmer = api;
 })(typeof window !== 'undefined' ? window : globalThis);

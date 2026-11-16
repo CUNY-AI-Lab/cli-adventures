@@ -20,7 +20,7 @@ test('the ladder climbs one step per click, starts at the goal, and never passes
     const steps = [1, 2, 3, 4].map(() => coach.nextHint(at(0)));
     // A fresh player with no errors: cap is 2 (1, plus 1 for an untested concept)
     assert.deepEqual(steps.map(s => s.level), [1, 2, 2, 2]);
-    assert.equal(steps[0].text, 'So. Change into a directory in your home directory. I wonder which command does that.');
+    assert.equal(steps[0].text, 'Change into a directory in your home directory.');
     assert.notEqual(steps[2].text, steps[3].text, 'each click at the cap says something new');
     assert.match(steps[2].text, /Commands menu/, 'and points at the page');
     assert.ok(steps.every(s => s.reveal === ''), 'no step below the top reveals the command');
@@ -86,8 +86,8 @@ test('the review picks the weakest concepts taught so far, in teaching order, pe
     // Concepts from later chapters wait until they have been taught
     assert.ok(coach.pickReview(0, 'sim').every(t => ['navigate', 'read', 'organize'].includes(t.concept)));
     // The environment task only exists in the simulator
-    const sim = Coach.create().pickReview(1, 'sim', 10).map(t => t.concept);
-    const real = Coach.create().pickReview(1, 'real', 10).map(t => t.concept);
+    const sim = Coach.create().pickReview(2, 'sim', 10).map(t => t.concept);
+    const real = Coach.create().pickReview(2, 'real', 10).map(t => t.concept);
     assert.ok(sim.includes('environment') && !real.includes('environment'));
 });
 
@@ -123,4 +123,42 @@ test('review tasks check end state through the shared file interface', async () 
 test('a broken or old save starts fresh', () => {
     assert.equal(Coach.create('{not json').hintStats().shown, 0);
     assert.equal(Coach.create(JSON.stringify({ v: 0, log: [1, 2] })).hintStats().shown, 0);
+});
+
+test('archive hints follow the action after changing directory', () => {
+    assert.deepEqual(Coach.hintCommand("Type 'cd ~/downloads', then 'unzip archive.zip'"), {
+        command:'unzip archive.zip', program:'unzip', needsArg:true, concept:'archives',
+    });
+    const coach=Coach.create();
+    const ctx={...CTX,hint:"Type 'cd ~/downloads', then 'unzip archive.zip'"};
+    assert.ok(coach.leaks('Run unzip archive.zip',ctx,3));
+});
+
+test('a bare unzip gets the missing argument and current directory explained', () => {
+    const advice=Coach.failureAdvice({command:'unzip',output:'Usage: unzip [-l] ZIPFILE',cwd:'~/downloads'});
+    assert.match(advice,/archive name/);
+    assert.match(advice,/~\/downloads/);
+    assert.doesNotMatch(advice,/archive\.zip/,'the solution is not revealed');
+});
+
+test('repeating mv keeps source and destination diagnostics instead of generic encouragement', () => {
+    const coach=Coach.create();
+    const ctx={...CTX,challengeId:'0:move',hint:"Type 'mv source target'",cwd:'~',command:'mv projects/hidden_vault/treasure.json downloads/projects/archive/relics',output:'mv: cannot move file to target: No such file or directory',code:'not_found'};
+    for(let attempt=1;attempt<=3;attempt++) {
+        coach.observe({line:ctx.command,ok:false,completed:false,challengeId:ctx.challengeId,hint:ctx.hint,now:attempt});
+        const h=coach.errorHint({...ctx,attempts:attempt});
+        assert.ok(h.specific);
+        assert.match(h.text,/source.*destination/);
+        assert.doesNotMatch(h.text,/mkdir|mv source target/);
+        assert.ok(h.level<5);
+    }
+    assert.match(coach.nextHint({...ctx,attempts:3}).text,/source.*destination/);
+});
+
+test('a redundant relative directory is diagnosed without claiming files exist', () => {
+    const advice=Coach.failureAdvice({command:'cd downloads',output:'cd: downloads: No such file or directory',cwd:'~/downloads'});
+    assert.match(advice,/already in ~\/downloads/);
+    assert.match(advice,/another downloads inside/);
+    assert.doesNotMatch(advice,/mkdir/);
+    assert.equal(Coach.failureAdvice({command:'echo okay',output:'okay',cwd:'~'}),'');
 });

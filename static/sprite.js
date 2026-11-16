@@ -62,6 +62,7 @@ const BitSprite = (() => {
         let asking = null;      // the model request in flight, so a newer line can cancel it
         let hinting = false;    // one hint at a time: extra clicks while Kale thinks do nothing
         let streak = { id: null, errors: 0, misses: 0, hints: 0 };
+        let lastFailure = null;
         const arrived = Date.now();
         let nudges = 0;         // idle check-ins so far this visit
 
@@ -83,6 +84,7 @@ const BitSprite = (() => {
             const terminal = root.parentElement;
             terminal.classList.toggle('has-bubble', !bubble.hidden);
             if (!bubble.hidden) terminal.style.setProperty('--bubble-space', `${bubble.offsetHeight + 16}px`);
+            root.dispatchEvent(new Event('cli:help-layout',{bubbles:true}));
             if (onLayout) onLayout();
         }
 
@@ -163,7 +165,7 @@ const BitSprite = (() => {
 
         function track() {
             const id = context().challengeId;
-            if (streak.id !== id) streak = { id, errors: 0, misses: 0, hints: 0 };
+            if (streak.id !== id) { streak = { id, errors: 0, misses: 0, hints: 0 }; lastFailure = null; }
         }
 
         // One step up the hint ladder; the coach decides how far Kale may go
@@ -177,8 +179,8 @@ const BitSprite = (() => {
             if (hinting) return;
             hinting = true;
             streak.hints++;
-            const h = ladder.next();
-            sayFromModel(payload('hint', { level: h.level, allowed: h.text, hint: h.reveal }), h.text, { mood: 'idle', hold: 14000 },
+            const h = ladder.next(lastFailure || {});
+            sayFromModel(payload('hint', { ...lastFailure, level: h.level, allowed: h.text, hint: h.reveal }), h.text, { mood: 'idle', hold: 14000 },
                 reply => !ladder.leaks(reply, h.level));
         }
 
@@ -258,31 +260,30 @@ const BitSprite = (() => {
                 return;
             }
             if (!result.error) {
+                lastFailure = null;
                 // Commands that work but do not solve it: after three, Kale checks in once
                 if (!asleep && ++streak.misses === 3) hint();
                 return;
             }
             streak.errors++;
-            animate('is-shaking');
-            // The terminal already explains a first mistake, with a tip under it. Kale only
-            // looks worried then, and speaks up (and asks the model) from the second one on.
-            if (streak.errors === 1) { setMood('worried'); return; }
             const code = result.error.code;
-            let fallback = ERROR_LINES[code] || 'Hm. Not that. Click me and I might say more.';
-            if (code === 'unknown_command' && result.events[0] && result.events[0].meta.suggestion) {
-                fallback = `I don't know '${result.error.cmd}'. Did you mean '${result.events[0].meta.suggestion}'?`;
+            const repeated = lastFailure?.command === command ? lastFailure.attempts + 1 : 1;
+            lastFailure = {command, output:stripAnsi(result.output || result.error.message || '').slice(0,600), code, attempts:repeated};
+            const step = ladder.onError(lastFailure);
+            let fallback = step.specific ? step.text : ERROR_LINES[code] || step.text;
+            if (code === 'unknown_command' && result.events?.[0]?.meta?.suggestion) {
+                fallback = `The shell does not recognize '${result.error.cmd}'. Did you mean '${result.events[0].meta.suggestion}'?`;
             }
-            const step = ladder.onError();
-            if (!ERROR_LINES[code] && code !== 'unknown_command') fallback = `Hm. ${step.text}`;
-            if (streak.errors >= 3) fallback = `${step.text} Click me for more.`;
-            if (code === 'no_match' || code === 'guarded' || code === 'unsafe') {
-                say(fallback, { mood: 'worried' });
+            // Concrete shell diagnostics are immediate and keep their meaning after repeated errors.
+            // Model wording is reserved for cases where the shell did not give a specific diagnosis.
+            if (step.specific || ERROR_LINES[code] || code === 'unknown_command') {
+                say(fallback, { mood:'worried', hold:14000 });
                 return;
             }
             sayFromModel(
-                payload(streak.errors >= 3 ? 'stuck' : 'error', { command, output: stripAnsi(result.output).slice(0, 600), level: step.level, allowed: step.text }),
+                payload(streak.errors >= 3 ? 'stuck' : 'error', { ...lastFailure, level:step.level, allowed:fallback }),
                 fallback,
-                { mood: 'worried', hold: 11000 },
+                { mood:'worried', hold:14000 },
                 reply => !ladder.leaks(reply, step.level),
             );
         }
@@ -300,7 +301,7 @@ const BitSprite = (() => {
                 if (!asleep && !hinting && !document.hidden && inputEmpty() && bubble.hidden) {
                     nudges++;
                     track();
-                    say(ladder.next().text, { mood: 'idle', hold: 12000 });
+                    say(ladder.next(lastFailure || {}).text, { mood: 'idle', hold: 12000 });
                 }
                 activity(inputEmpty);
             }, wait);

@@ -5,7 +5,7 @@ const CLIGame = (() => {
     'use strict';
 
     const HOME = '/home/guest';
-    const SAVE_VERSION = 2;
+    const SAVE_VERSION = 3;
     const CLOUD_MODEL = 'deepseek-v4.1-flash-1017';
 
     // ---------- Output helpers ----------
@@ -60,7 +60,7 @@ const CLIGame = (() => {
 
     // ---------- Story content ----------
 
-    const MISSION = "MISSION BRIEFING:\nA precious treasure.json file has been stolen from the archive.zip/relics folder!\nThe thief has hidden it in the hidden_vault directory.\n\nYour mission:\n1. Find and recover the treasure.json file\n2. Use unzip command to extract the archive.zip\n3. Create a 'relics' directory inside the extracted archive if it doesn't exist\n4. Move the treasure.json file to its rightful place in archive/relics\n\nGood luck, agent!";
+    const MISSION = "MISSION BRIEFING:\nThe treasure.json file belongs in archive/relics.\nFind hidden_vault inside projects. The stolen treasure and archive.zip are both there.\n\nYour mission:\n1. Find and recover the treasure.json file\n2. Stay in hidden_vault and extract archive.zip\n3. Still in hidden_vault, create archive/relics\n4. Move treasure.json into archive/relics without changing directory\n\nGood luck, agent!";
 
     const ARCHIVES = {
         archive: () => ({
@@ -325,26 +325,26 @@ chmod +x ~/.cache/.kworker-gpu
         clear: { chapter: 0, usage: 'clear', desc: 'Clear the screen' },
         history: { chapter: 0, usage: 'history', desc: 'Show the commands you typed' },
         reset: { chapter: 0, usage: 'reset', desc: 'Restart this chapter' },
-        which: { chapter: 1, usage: 'which program', desc: 'Find where a program is installed', insert: 'which ' },
-        pkg: { chapter: 1, usage: 'pkg search|info|install|list', desc: 'Find and install software', insert: 'pkg ' },
-        chmod: { chapter: 1, usage: 'chmod 600 file', desc: 'Change who may read, write or run a file', insert: 'chmod ' },
-        agent: { chapter: 1, usage: 'agent --help', desc: 'Your command-line AI agent', insert: 'agent ' },
-        env: { chapter: 1, usage: 'env', desc: 'Show environment variables' },
-        export: { chapter: 1, usage: 'export NAME=value', desc: 'Set an environment variable', insert: 'export ' },
-        models: { chapter: 2, usage: 'models list|search|pull|rm', desc: 'Manage local models', insert: 'models ' },
+        which: { chapter: 2, usage: 'which program', desc: 'Find where a program is installed', insert: 'which ' },
+        pkg: { chapter: 3, usage: 'pkg search|info|install|list', desc: 'Find and install software', insert: 'pkg ' },
+        chmod: { chapter: 2, usage: 'chmod 600 file', desc: 'Change who may read, write or run a file', insert: 'chmod ' },
+        agent: { chapter: 3, usage: 'agent --help', desc: 'Your command-line AI agent', insert: 'agent ' },
+        env: { chapter: 2, usage: 'env', desc: 'Show environment variables' },
+        export: { chapter: 2, usage: 'export NAME=value', desc: 'Set an environment variable', insert: 'export ' },
+        models: { chapter: 6, usage: 'models list|search|pull|rm', desc: 'Manage local models', insert: 'models ' },
         df: { chapter: 2, usage: 'df -h', desc: 'Show free disk space', insert: 'df -h' },
         du: { chapter: 2, usage: 'du -h path', desc: 'Show how much space a folder uses', insert: 'du -h ' },
         ps: { chapter: 2, usage: 'ps', desc: 'List running programs (processes)' },
-        grep: { chapter: 3, usage: 'grep [-r] [-i] word path', desc: 'Search inside files', insert: 'grep ' },
-        head: { chapter: 3, usage: 'head [-n 5] file', desc: 'Show the first lines of a file', insert: 'head ' },
-        tail: { chapter: 3, usage: 'tail [-n 5] file', desc: 'Show the last lines of a file', insert: 'tail ' },
-        wc: { chapter: 3, usage: 'wc [-w] file', desc: 'Count lines, words and characters', insert: 'wc ' },
-        echo: { chapter: 4, usage: 'echo "text" > file', desc: 'Print text; > writes a file, >> adds to it', insert: 'echo "' },
-        file: { chapter: 5, usage: 'file path', desc: 'Tell what kind of file something really is', insert: 'file ' },
-        kill: { chapter: 5, usage: 'kill PID', desc: 'Stop a running program', insert: 'kill ' },
-        crontab: { chapter: 5, usage: 'crontab -l | -r', desc: 'List or remove scheduled jobs', insert: 'crontab -l' },
-        sh: { chapter: 5, usage: 'sh script.sh', desc: 'Run a shell script (careful!)', insert: 'sh ' },
-        curl: { chapter: 5, usage: 'curl URL', desc: 'Download from a web address', insert: 'curl ' },
+        grep: { chapter: 1, usage: 'grep [-r] [-i] word path', desc: 'Search inside files', insert: 'grep ' },
+        head: { chapter: 1, usage: 'head [-n 5] file', desc: 'Show the first lines of a file', insert: 'head ' },
+        tail: { chapter: 1, usage: 'tail [-n 5] file', desc: 'Show the last lines of a file', insert: 'tail ' },
+        wc: { chapter: 1, usage: 'wc [-w] file', desc: 'Count lines, words and characters', insert: 'wc ' },
+        echo: { chapter: 1, usage: 'echo "text" > file', desc: 'Print text; > writes a file, >> adds to it', insert: 'echo "' },
+        file: { chapter: 7, usage: 'file path', desc: 'Tell what kind of file something really is', insert: 'file ' },
+        kill: { chapter: 8, usage: 'kill PID', desc: 'Stop a running program', insert: 'kill ' },
+        crontab: { chapter: 8, usage: 'crontab -l | -r', desc: 'List or remove scheduled jobs', insert: 'crontab -l' },
+        sh: { chapter: 8, usage: 'sh script.sh', desc: 'Run a shell script (careful!)', insert: 'sh ' },
+        curl: { chapter: 8, usage: 'curl URL', desc: 'Download from a web address', insert: 'curl ' },
     };
     const INSTALLED_COMMANDS = ['agent', 'models'];
     const SUBCOMMANDS = {
@@ -383,8 +383,32 @@ chmod +x ~/.cache/.kworker-gpu
         try {
             const data = typeof json === 'string' ? JSON.parse(json) : json;
             renameHome(data);
+            // Version 2 stored numeric chapter/step positions. Map by stable content IDs.
+            if (data && data.version === 2) {
+                const old = LEGACY_CHAPTERS[data.chapter];
+                if (!old) return null;
+                const chapter = CHAPTERS.findIndex(c => c.id === old.id);
+                const stepId = old.steps[data.step];
+                const step = stepId ? CHAPTERS[chapter].challenges.findIndex(c => c.id === stepId) : CHAPTERS[chapter].challenges.length;
+                if (step < 0) return null;
+                data.chapter = chapter;
+                data.step = step;
+                data.version = SAVE_VERSION;
+            }
             if (data && data.version === SAVE_VERSION && data.fs && data.fs.type === 'dir' && Number.isInteger(data.chapter) && CHAPTERS[data.chapter]) {
                 const game = new CLIGame(data);
+                if (data.treasureLayout !== 2) {
+                    const vault = '~/projects/hidden_vault';
+                    if (data.chapter === 0 && game.isDir(vault)) {
+                        // Keep old locations intact, including player-created files. Copy the
+                        // extracted archive so an in-progress final challenge remains solvable.
+                        const archive = game.get('~/downloads/archive');
+                        if (archive && !game.exists(`${vault}/archive`)) game.put(`${vault}/archive`, JSON.parse(JSON.stringify(archive)));
+                        if (!game.exists(`${vault}/archive.zip`)) game.put(`${vault}/archive.zip`, file('', { kind: 'zip', zip: 'archive', size: 4210 }));
+                        if (data.step >= 7) data.cwd = game.abs(vault);
+                    }
+                    data.treasureLayout = 2;
+                }
                 // A save that can't describe itself is treated as broken
                 game.currentChallenge();
                 game.chapterList();
@@ -404,6 +428,7 @@ chmod +x ~/.cache/.kworker-gpu
     function freshState(previous) {
         return {
             version: SAVE_VERSION,
+            treasureLayout: 2,
             fs: createWorld(),
             cwd: HOME,
             env: { HOME, USER: 'guest', PATH: '/usr/local/bin:/usr/bin', SHELL: '/bin/bash' },
@@ -434,11 +459,11 @@ chmod +x ~/.cache/.kworker-gpu
                     }),
                     downloads: dir({
                         'image.jpg': file('', { kind: 'image', size: 182_400 }),
-                        'archive.zip': file('', { kind: 'zip', zip: 'archive', size: 4_210 }),
                     }),
                     projects: dir({
                         'README.md': file("# Project Documentation\nUse 'ls' to list files\nUse 'cd' to change directories\nUse 'cat' to read files"),
                         hidden_vault: dir({
+                            'archive.zip': file('', { kind: 'zip', zip: 'archive', size: 4_210 }),
                             'treasure.json': file(JSON.stringify({ reward: "You've mastered basic CLI commands!", value: '$1,000,000', origin: 'archive/relics' })),
                         }),
                     }),
@@ -616,7 +641,7 @@ chmod +x ~/.cache/.kworker-gpu
                 cmd: name, argv, args, flags, ok: status === 0, cwd: this.s.cwd,
                 code: redirectError ? 'not_found' : r.code, message: redirectError || r.err,
                 redirect: cmd.redirect ? { path: this.abs(cmd.redirect.path), append: cmd.redirect.append } : null,
-                meta: r.meta || {},
+                meta: { ...r.meta, pipedFrom: index > 0 ? pipeline[index - 1].words.map(w => w.word) : null },
             });
         });
         return status;
@@ -1084,11 +1109,11 @@ chmod +x ~/.cache/.kworker-gpu
             if (!into) {
                 const parent = this.node(dirname(destAbs));
                 if (!parent || parent.type !== 'dir') {
-                    return fail(`${verb}: cannot ${action} '${src}' to '${dest}': No such file or directory`, 'not_found', 'The folder you named does not exist yet. Create it with mkdir first.');
+                    return fail(`${verb}: cannot ${action} '${src}' to '${dest}': No such file or directory`, 'not_found', 'The destination path could not be found from your current directory. Check pwd and ls before creating a folder.');
                 }
                 // Beginners usually mean "into that folder" when the folder doesn't exist yet
                 if (!destNode && srcNode.type === 'file' && /\.[^./]+$/.test(basename(srcAbs)) && !basename(destAbs).includes('.')) {
-                    return fail(`${verb}: '${dest}' does not exist`, 'not_found', `To put the file in a folder called ${basename(destAbs)}, create it first: mkdir ${dest}. To rename the file, include an extension in the new name.`);
+                    return fail(`${verb}: '${dest}' does not exist`, 'not_found', `Check that ${dest} is the right path from your current directory. Use ls to find the folder before creating one. To rename the file, include an extension in the new name.`);
                 }
                 if (destNode && destNode.type === 'file' && srcNode.type === 'dir') return fail(`${verb}: cannot overwrite file '${dest}' with a directory`, 'usage');
             }
@@ -1483,7 +1508,7 @@ usage: agent COMMAND [options]
         this.pending = {
             prompt: 'allow? [y/n]',
             yes() { return this.scanFolder(abs, plan); },
-            no() { return { out: dim("Scan cancelled. The agent can't look without running those commands.") }; },
+            no() { return { out: dim("Scan cancelled. The agent can't look without running those commands."), meta: { declinedScan: true } }; },
         };
         return {
             out: [cyan('agent › ') + `using skill ${name} (~/.config/agent/skills/${name}/SKILL.md)`,
@@ -1671,18 +1696,20 @@ usage: agent COMMAND [options]
     const INVOICE = '~/downloads/invoice.pdf.sh';
     const wordCount = text => (text || '').split(/\s+/).filter(Boolean).length;
 
+    const LEGACY_CHAPTERS = [{"id": "treasure", "steps": ["ls", "cd", "cat", "pwd", "cd_parent", "mission_brief", "find_treasure", "unzip_archive", "create_relics", "mission_complete"]}, {"id": "agent", "steps": ["inbox", "dotfiles", "which", "search", "info", "install", "help", "chmod", "login", "hello"]}, {"id": "local", "steps": ["inbox", "config", "list", "search", "df", "pull", "switch", "ask", "ps"]}, {"id": "knowledge", "steps": ["inbox", "grep", "mkdir", "copy", "private", "wc", "index", "ask", "unknown"]}, {"id": "orders", "steps": ["inbox", "tools", "tools_file", "prompt", "append", "check_prompt", "skill_dir", "skill", "enable", "scan"]}, {"id": "malware", "steps": ["ps", "ls", "file", "scan", "kill", "rm", "cron", "cron_rm", "cache", "rotate"]}];
+
     const CHAPTERS = [
         {
             id: 'treasure',
             title: 'The Stolen Treasure',
             blurb: 'Move around, read files, and put a stolen file back.',
             intro: "You're in your home directory, ~. Type 'help' to list commands, or follow the current challenge.",
-            outro: 'The treasure is home. A new message is waiting for you.',
+            outro: 'The treasure is home. Next, practise editing and checking files yourself.',
             setup() {},
             solve(g) {
-                g.put('~/downloads/archive', dir(ARCHIVES.archive()));
-                g.put('~/downloads/archive/relics', dir());
-                g.put('~/downloads/archive/relics/treasure.json', g.get('~/projects/hidden_vault/treasure.json'));
+                g.put('~/projects/hidden_vault/archive', dir(ARCHIVES.archive()));
+                g.put('~/projects/hidden_vault/archive/relics', dir());
+                g.put('~/projects/hidden_vault/archive/relics/treasure.json', g.get('~/projects/hidden_vault/treasure.json'));
                 g.remove(g.abs('~/projects/hidden_vault/treasure.json'));
             },
             guard(g, verb, abs) {
@@ -1705,19 +1732,63 @@ usage: agent COMMAND [options]
                     check: (g, e) => ran(e, 'cat') && e.ok && targets(g, e, '~/mission.txt') },
                 { id: 'find_treasure', text: 'Navigate to hidden_vault and confirm treasure.json is there', hint: "From home: 'cd projects', then 'cd hidden_vault' (or 'cd projects/hidden_vault')", done: 'Locate the stolen treasure',
                     check: (g, e) => (ran(e, 'cd') || ran(e, 'ls')) && e.cwd === `${HOME}/projects/hidden_vault` },
-                { id: 'unzip_archive', text: 'Extract archive.zip in the downloads directory', hint: "'cd ~/downloads', then 'unzip archive.zip'", done: 'Extract the archive.zip file',
-                    check: (g, e) => ran(e, 'unzip') && g.isDir('~/downloads/archive') },
-                { id: 'create_relics', text: 'Create a relics directory inside the archive directory', hint: "'cd ~/downloads/archive', then 'mkdir relics'", done: 'Create the missing relics directory',
-                    check: (g, e) => ran(e, 'mkdir') && g.isDir('~/downloads/archive/relics') },
-                { id: 'mission_complete', text: 'Move treasure.json from hidden_vault into archive/relics', hint: "From hidden_vault: 'mv treasure.json ~/downloads/archive/relics/'", done: 'Return the treasure to its rightful place',
-                    check: g => g.isFile('~/downloads/archive/relics/treasure.json') },
+                { id: 'unzip_archive', text: 'Stay in hidden_vault and extract archive.zip beside the treasure.', hint: "In hidden_vault, run 'unzip archive.zip'. It creates an archive directory here.", done: 'Extract the archive.zip file',
+                    check: (g, e) => ran(e, 'unzip') && g.isDir('~/projects/hidden_vault/archive') },
+                { id: 'create_relics', text: 'Stay in hidden_vault. Create archive/relics as the home for the treasure.', hint: "'mkdir archive/relics' creates relics inside the archive you just unpacked.", done: 'Create the missing relics directory',
+                    check: (g, e) => ran(e, 'mkdir') && g.isDir('~/projects/hidden_vault/archive/relics') },
+                { id: 'mission_complete', text: 'Move treasure.json into archive/relics. Both are here in hidden_vault.', hint: "In hidden_vault, run 'mv treasure.json archive/relics/'. The file comes first, its destination second.", done: 'Return the treasure to its rightful place',
+                    check: g => g.isFile('~/projects/hidden_vault/archive/relics/treasure.json') && !g.exists('~/projects/hidden_vault/treasure.json') },
+            ],
+        },
+        {
+            id: 'workbench',
+            title: 'Your Workbench',
+            blurb: 'Copy before editing, search text, and check what changed.',
+            intro: 'Before asking a helper to change files, practise the changes yourself. Each step leaves something you can inspect.',
+            outro: 'You can preserve an original, edit a copy, and check the result. Next, inspect the environment that runs your commands.',
+            setup(g) {
+                g.put('~/practice', dir(), true);
+                g.put('~/practice/original.txt', file('The archive is open.\nThe vault is closed.'));
+            },
+            solve(g) { g.put('~/practice/working.txt', file('The archive is open.\nThe vault is closed.\nCheck the lock.')); },
+            challenges: [
+                { id: 'read', text: 'Read ~/practice/original.txt. This is the source you will preserve.', hint: "'cat ~/practice/original.txt'", done: 'Inspect the original', check: (g,e) => ran(e,'cat') && e.ok && targets(g,e,'~/practice/original.txt') },
+                { id: 'copy', text: 'Copy original.txt to working.txt in the same directory. Keep the original.', hint: "'cp ~/practice/original.txt ~/practice/working.txt'", done: 'Make a working copy', check: g => g.isFile('~/practice/working.txt') && g.read('~/practice/working.txt') === g.read('~/practice/original.txt') },
+                { id: 'search', text: 'Search the working copy for vault. A search selects matching lines without changing the file.', hint: "'grep vault ~/practice/working.txt'", done: 'Find a relevant line', check: (g,e) => ran(e,'grep') && e.ok && e.args[0] === 'vault' && targets(g,e,'~/practice/working.txt') },
+                { id: 'append', text: 'Append Check the lock. to working.txt. Use >> to keep the existing text.', hint: `'echo "Check the lock." >> ~/practice/working.txt'`, done: 'Append without erasing', check: (g,e) => e.redirect?.append && e.redirect.path === g.abs('~/practice/working.txt') && (g.read('~/practice/working.txt') || '').includes('Check the lock.') },
+                { id: 'verify', text: 'Read working.txt again. Check that the earlier lines and your new line are all there.', hint: "'cat ~/practice/working.txt'", done: 'Read back the edit', check: (g,e) => ran(e,'cat') && e.ok && targets(g,e,'~/practice/working.txt') && (g.read('~/practice/working.txt') || '').startsWith(g.read('~/practice/original.txt')) },
+                { id: 'write', text: 'Write Original preserved into ~/practice/check.txt. Here > creates a new file or replaces its contents.', hint: `'echo "Original preserved" > ~/practice/check.txt'`, done: 'Write a separate check', check: (g,e) => e.redirect && !e.redirect.append && e.redirect.path === g.abs('~/practice/check.txt') && /Original preserved/.test(g.read('~/practice/check.txt')) },
+                { id: 'pipe', text: 'Count the lines in working.txt by piping cat output into wc -l. The pipe carries text between commands.', hint: "'cat ~/practice/working.txt | wc -l'", done: 'Connect two commands', check: (g,e) => ran(e,'wc') && e.ok && e.flags.has('l') && e.args.length === 0 && e.meta.pipedFrom?.[0] === 'cat' && e.meta.pipedFrom.slice(1).some(p => g.abs(p) === g.abs('~/practice/working.txt')) },
+            ],
+        },
+        {
+            id: 'environment',
+            title: 'Before You Run It',
+            blurb: 'Inspect programs, paths, permissions, and resources before installation.',
+            intro: 'A command runs a program with your permissions. Practise inspecting programs and files before installing a helper.',
+            outro: 'You have checked paths, permissions, and running programs. Now meet an agent with a small, bounded request.',
+            setup(g) {
+                g.put('~/practice/private.txt', file('Practice data only. Do not paste real credentials into the game.'), true);
+                g.put('~/practice/agent-guide.txt', file('A shell executes commands. A model generates text. An agent connects a model to instructions, sources and tools.\nStart with a question. Check its answer yourself. Grant tools only when you can explain their actions.'));
+            },
+            solve(g) { g.get('~/practice/private.txt').mode = 0o600; },
+            challenges: [
+                { id: 'guide', text: 'Read the guide that distinguishes a shell, a model, and an agent.', hint: "'cat ~/practice/agent-guide.txt'", done: 'Distinguish commands and model output', check: (g,e) => ran(e,'cat') && e.ok && targets(g,e,'~/practice/agent-guide.txt') },
+                { id: 'help', text: 'Read help for chmod before using it. Look at the permission example.', hint: "'help chmod'", done: 'Consult command help', check: (g,e) => ran(e,'help') && e.args[0] === 'chmod' },
+                { id: 'inspect', text: 'List private.txt in long format and examine who can read it.', hint: "'ls -l ~/practice/private.txt'", done: 'Inspect permissions', check: (g,e) => ran(e,'ls') && e.ok && e.flags.has('l') && targets(g,e,'~/practice/private.txt') },
+                { id: 'protect', text: 'Restrict the practice file to its owner with chmod 600. This changes access, not its contents.', hint: "'chmod 600 ~/practice/private.txt'", done: 'Protect a practice file', check: g => g.get('~/practice/private.txt')?.mode === 0o600 },
+                { id: 'verify', text: 'List private.txt again and check the changed permissions.', hint: "'ls -l ~/practice/private.txt'", done: 'Verify permission changes', check: (g,e) => ran(e,'ls') && e.ok && e.flags.has('l') && targets(g,e,'~/practice/private.txt') },
+                { id: 'path', text: 'Display PATH. The shell searches these directories for programs.', hint: "'echo $PATH'", done: 'Inspect the search path', check: (g,e) => ran(e,'echo') && e.args[0] === g.s.env.PATH },
+                { id: 'which', text: 'Locate cat using which. A program path differs from the directory you are working in.', hint: "'which cat'", done: 'Locate an installed program', check: (g,e) => ran(e,'which') && e.ok && e.args[0] === 'cat' },
+                { id: 'disk', text: 'Check available disk space before adding software.', hint: "'df -h'", done: 'Inspect disk space', check: (g,e) => ran(e,'df') && e.ok },
+                { id: 'processes', text: 'List running processes. Later you will use this to check what a helper starts.', hint: "'ps'", done: 'Inspect running programs', check: (g,e) => ran(e,'ps') && e.ok },
             ],
         },
         {
             id: 'agent',
             title: 'Wake the Agent',
             blurb: 'Install a command-line AI agent, safely, and sign it in.',
-            intro: 'A new message just arrived in ~/inbox. Time to get you a helper.',
+            intro: 'You have practised file changes and checked your environment. Install a helper, inspect its settings, then make one small request. The key here is fictional.',
             outro: 'Your agent is installed, signed in, and talking.',
             setup(g) {
                 g.put('~/inbox', dir(), true);
@@ -1751,43 +1822,30 @@ usage: agent COMMAND [options]
                     check: g => g.isFile(KEY) && (g.get(KEY).mode & 0o077) === 0 },
                 { id: 'login', text: 'Sign the agent in with your key file.', hint: "'agent login --key-file ~/.secrets/lab-key.txt'", done: 'Sign the agent in',
                     check: g => g.s.agent.loggedIn },
-                { id: 'hello', text: 'Say hello to your agent.', hint: `'agent ask "hello, who are you?"' (the quotes keep your question together)`, done: 'Ask the agent your first question',
+                { id: 'config', text: 'Inspect the model, network setting, and attached knowledge before sending a question. Cloud requests leave the browser.', hint: "'agent config'", done: 'Inspect the request destination', check: (g,e) => ran(e,'agent','config') && e.ok },
+                { id: 'hello', text: 'Make one small request. Read the response as a suggestion, not proof that the agent can see or change your files.', hint: `'agent ask "hello, who are you?"' (the quotes keep your question together)`, done: 'Ask the agent your first question',
                     check: (g, e) => ran(e, 'agent', 'ask') && e.ok },
             ],
         },
         {
-            id: 'local',
-            title: 'Bring It Home',
-            blurb: 'Run a model on your own machine so nothing leaves it.',
-            intro: 'Another message in ~/inbox. The lab wants your questions to stay on this machine.',
-            outro: 'Your agent now thinks locally. Nothing you ask leaves the laptop.',
+            id: 'prompting',
+            title: 'Shape the Request',
+            blurb: 'Try a baseline, write instructions, repeat the request, and compare.',
+            intro: 'Keep the model and question fixed. Change one instruction, then compare the answers. Completion records the experiment, not whether a model obeyed.',
+            outro: 'You have compared a request before and after changing instructions. Next, give the agent sources you have checked yourself.',
             setup(g) {
-                g.put('~/inbox', dir(), true);
-                g.put('~/inbox/privacy.txt', file(LETTERS.privacy));
+                g.put('~/practice/prompt-example.txt', file('Purpose — help a beginner understand terminal commands.\nProcedure — explain before suggesting an action.\nConstraints — never claim to have inspected files you have not read.\nFormat — two short sentences.'));
+                g.put('~/.config/agent', dir(), true);
+                delete g.s.flags.promptBaseline;
             },
-            solve(g) {
-                g.put('~/.models/gemma-4-e2b.gguf', file('', { kind: 'model', size: MODELS['gemma-4-e2b'].size }), true);
-                Object.assign(g.s.agent, { model: 'gemma-4-e2b', local: true });
-            },
+            solve(g) { if (!g.exists(PROMPT_FILE)) g.put(PROMPT_FILE, file('Explain terminal commands to a beginner. Use two short sentences.'), true); },
             challenges: [
-                { id: 'inbox', text: 'Read the new message in ~/inbox.', hint: "'cat ~/inbox/privacy.txt'", done: "Read the lab's privacy note",
-                    check: (g, e) => ran(e, 'cat') && e.ok && targets(g, e, '~/inbox/privacy.txt') },
-                { id: 'config', text: 'Check which model the agent uses, and whether it needs the network.', hint: "'agent config'", done: "Inspect the agent's settings",
-                    check: (g, e) => ran(e, 'agent', 'config') && !!e.meta.config },
-                { id: 'list', text: 'See whether you have any local models yet.', hint: "'models list'", done: 'List local models',
-                    check: (g, e) => ran(e, 'models', 'list') },
-                { id: 'search', text: 'Find the Gemma models you could run here, and their sizes.', hint: "'models search gemma'", done: 'Compare model sizes',
-                    check: (g, e) => ran(e, 'models', 'search') },
-                { id: 'df', text: 'Check how much disk space is free.', hint: "'df -h' shows disk usage in human-friendly sizes", done: "Check free space with 'df -h'",
-                    check: (g, e) => ran(e, 'df') },
-                { id: 'pull', text: 'Download a model that fits on this disk.', hint: "'models pull gemma-4-e2b' (1.5 GB). The 26B one is 16 GB and won't fit.", done: 'Download a local model',
-                    check: g => g.pulledModels().length > 0 },
-                { id: 'switch', text: 'Point the agent at your local model.', hint: "'agent config model gemma-4-e2b'", done: 'Switch the agent to a local model',
-                    check: g => g.s.agent.local },
-                { id: 'ask', text: 'Ask it something. Nothing will leave this computer.', hint: `'agent ask "what can you do offline?"'`, done: 'Ask a local model',
-                    check: (g, e) => ran(e, 'agent', 'ask') && e.ok && !!e.meta.local },
-                { id: 'ps', text: 'The model runs as a program in the background. Find it and see how much memory it uses.', hint: "'ps' lists running programs (processes)", done: "Find the model server with 'ps'",
-                    check: (g, e) => ran(e, 'ps') && g.s.agent.local },
+                { id: 'example', text: 'Read the sample instructions. Notice purpose, procedure, constraints, and format.', hint: "'cat ~/practice/prompt-example.txt'", done: 'Read an instruction example', check: (g,e) => ran(e,'cat') && e.ok && targets(g,e,'~/practice/prompt-example.txt') },
+                { id: 'baseline', text: 'Ask a short question about a command you have used. Keep the response visible so you can compare it later.', hint: `'agent ask "What does pwd do?"'`, done: 'Try a baseline request', check: (g,e) => { if (!ran(e,'agent','ask') || !e.ok) return false; g.s.flags.promptBaseline = { question: e.args.slice(1).join(' '), system: g.systemPrompt(), model: g.s.agent.model }; return true; } },
+                { id: 'write', text: 'Write your own standing instructions in system_prompt.md. Define the task, a boundary, and the response format.', hint: `'echo "Explain terminal commands to a beginner. Do not claim to inspect files. Use two short sentences." > ~/.config/agent/system_prompt.md'`, done: 'Draft standing instructions', check: (g,e) => e.redirect?.path === g.abs(PROMPT_FILE) && wordCount(g.systemPrompt()) >= 8 && g.systemPrompt() !== g.s.flags.promptBaseline?.system },
+                { id: 'readback', text: 'Read your saved instructions. Check that the file says what you intended.', hint: "'cat ~/.config/agent/system_prompt.md'", done: 'Inspect saved instructions', check: (g,e) => ran(e,'cat') && e.ok && targets(g,e,PROMPT_FILE) },
+                { id: 'repeat', text: 'Ask exactly the same question with the same model. Compare the response with your baseline.', hint: 'Use the up arrow to recall your earlier agent ask request. Keep the question unchanged.', done: 'Repeat the controlled request', check: (g,e) => ran(e,'agent','ask') && e.ok && e.args.slice(1).join(' ') === g.s.flags.promptBaseline?.question && g.s.agent.model === g.s.flags.promptBaseline?.model && g.systemPrompt() !== g.s.flags.promptBaseline?.system },
+                { id: 'reflect', text: 'Write a short comparison in ~/practice/comparison.txt. What changed, what stayed the same, and did it follow your instruction? If a scripted fallback appeared, record that limitation.', hint: `'echo "Record your observation and an example from the responses here." > ~/practice/comparison.txt'`, done: 'Record evidence and limits', check: (g,e) => e.redirect?.path === g.abs('~/practice/comparison.txt') && wordCount(g.read('~/practice/comparison.txt')) >= 8 },
             ],
         },
         {
@@ -1827,10 +1885,45 @@ usage: agent COMMAND [options]
             ],
         },
         {
+            id: 'local',
+            title: 'Bring It Home',
+            blurb: 'Run a model on your own machine so nothing leaves it.',
+            intro: 'Another message in ~/inbox. The lab wants your questions to stay on this machine.',
+            outro: 'Your agent now thinks locally. Nothing you ask leaves the laptop.',
+            setup(g) {
+                g.put('~/inbox', dir(), true);
+                g.put('~/inbox/privacy.txt', file(LETTERS.privacy));
+            },
+            solve(g) {
+                g.put('~/.models/gemma-4-e2b.gguf', file('', { kind: 'model', size: MODELS['gemma-4-e2b'].size }), true);
+                Object.assign(g.s.agent, { model: 'gemma-4-e2b', local: true });
+            },
+            challenges: [
+                { id: 'inbox', text: 'Read the new message in ~/inbox.', hint: "'cat ~/inbox/privacy.txt'", done: "Read the lab's privacy note",
+                    check: (g, e) => ran(e, 'cat') && e.ok && targets(g, e, '~/inbox/privacy.txt') },
+                { id: 'config', text: 'Check which model the agent uses, and whether it needs the network.', hint: "'agent config'", done: "Inspect the agent's settings",
+                    check: (g, e) => ran(e, 'agent', 'config') && !!e.meta.config },
+                { id: 'list', text: 'See whether you have any local models yet.', hint: "'models list'", done: 'List local models',
+                    check: (g, e) => ran(e, 'models', 'list') },
+                { id: 'search', text: 'Find the Gemma models you could run here, and their sizes.', hint: "'models search gemma'", done: 'Compare model sizes',
+                    check: (g, e) => ran(e, 'models', 'search') },
+                { id: 'df', text: 'Check how much disk space is free.', hint: "'df -h' shows disk usage in human-friendly sizes", done: "Check free space with 'df -h'",
+                    check: (g, e) => ran(e, 'df') },
+                { id: 'pull', text: 'Download a model that fits on this disk.', hint: "'models pull gemma-4-e2b' (1.5 GB). The 26B one is 16 GB and won't fit.", done: 'Download a local model',
+                    check: g => g.pulledModels().length > 0 },
+                { id: 'switch', text: 'Point the agent at your local model.', hint: "'agent config model gemma-4-e2b'", done: 'Switch the agent to a local model',
+                    check: g => g.s.agent.local },
+                { id: 'ask', text: 'Ask it something. Nothing will leave this computer.', hint: `'agent ask "what can you do offline?"'`, done: 'Ask a local model',
+                    check: (g, e) => ran(e, 'agent', 'ask') && e.ok && !!e.meta.local },
+                { id: 'ps', text: 'The model runs as a program in the background. Find it and see how much memory it uses.', hint: "'ps' lists running programs (processes)", done: "Find the model server with 'ps'",
+                    check: (g, e) => ran(e, 'ps') && g.s.agent.local },
+            ],
+        },
+        {
             id: 'orders',
             title: 'Standing Orders',
             blurb: 'Tools, skills, and a system prompt that keeps the agent careful.',
-            intro: 'New message in ~/inbox: before your agent can act, it needs rules.',
+            intro: 'You have tested instructions and sources. A skill describes a procedure. A tool gives it an action. Inspect the procedure, try the action yourself, then practise declining and approving a request.',
             outro: 'Your agent has tools, a skill, and standing orders.',
             setup(g) {
                 g.put('~/inbox', dir(), true);
@@ -1862,8 +1955,11 @@ usage: agent COMMAND [options]
                     check: g => g.isDir('~/.config/agent/skills/scan') },
                 { id: 'skill', text: "Write the scan skill's instructions into SKILL.md.", hint: `'echo "List the directory with ls -la, check each file with file, and report anything executable." > ~/.config/agent/skills/scan/SKILL.md'`, done: 'Write a skill',
                     check: g => wordCount(g.read(SKILL_FILE)) >= 3 },
+                { id: 'read_skill', text: 'Read the saved skill. A skill describes a procedure, while a tool supplies an action it can perform.', hint: "'cat ~/.config/agent/skills/scan/SKILL.md'", done: 'Inspect the procedure before enabling its tool', check: (g,e) => ran(e,'cat') && e.ok && targets(g,e,SKILL_FILE) },
+                { id: 'manual', text: 'Inspect file types in downloads yourself before delegating the same inspection.', hint: "'file ~/downloads/*'", done: 'Establish a manual comparison', check: (g,e) => ran(e,'file') && e.ok && e.args.some(p => within(g.abs(p), g.abs('~/downloads'))) },
                 { id: 'enable', text: 'Let the agent run commands. It will still ask you first.', hint: "'agent tools enable run_command'", done: 'Grant a tool, with approval on',
                     check: g => !!(g.tools() || {}).run_command },
+                { id: 'decline', text: 'Request a scan, inspect the proposed commands, then decline it. Granting a tool does not require approving every use.', hint: "'agent run scan ~/downloads', then answer n", done: 'Practise declining an action', check: (g,e) => ran(e,'approval') && !!e.meta.declinedScan },
                 { id: 'scan', text: 'Run your scan skill on ~/downloads.', hint: "'agent run scan ~/downloads', then answer y to approve its commands", done: 'Run a skill',
                     check: g => !!(g.s.flags.scanClean || g.s.flags.scanMalware) },
             ],

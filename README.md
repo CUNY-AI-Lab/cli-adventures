@@ -4,12 +4,19 @@ A browser game that teaches the command line, then uses it to teach how AI agent
 
 ## Chapters
 
-1. **The Stolen Treasure**: move around, read files, and put a stolen file back (`ls`, `cd`, `cat`, `pwd`, `mkdir`, `mv`, `unzip`)
-2. **Wake the Agent**: find hidden files, vet a package, install a command-line agent, protect its key with `chmod 600`, and sign it in
-3. **Bring It Home**: compare model sizes with free disk space (`df -h`), pull a local Gemma model, switch the agent to it, and find it with `ps`
-4. **Memory Palace**: build a knowledge base with `grep`, globs and `cp`, keep private notes out of it, count words with `wc`, index it, and see the agent admit what its notes don't say
-5. **Standing Orders**: list the agent's tools, write a system prompt with `>` and `>>`, write a skill, grant a tool with approval, and run the skill
-6. **Ghost in the Downloads**: find a cryptominer with `ps`, unmask a fake invoice with `file`, survive a prompt injection hidden in it, `kill` the process, remove its `crontab` persistence and hidden copy, and rotate the leaked key
+1. **The Stolen Treasure** — navigate, read files, extract an archive, and recover a file.
+2. **Your Workbench** — preserve an original, edit a copy, search text, read back changes, and pipe output.
+3. **Before You Run It** — distinguish shell, model, and agent; inspect help, permissions, PATH, disk space, and processes.
+4. **Wake the Agent** — vet an installation, protect the fictional key, inspect the request destination, and make a small request.
+5. **Shape the Request** — read sample instructions, try a baseline, draft standing instructions, repeat the same request with the same model, and record observations.
+6. **Memory Palace** — curate sources, exclude private material, test retrieval, and examine a question the sources cannot answer.
+7. **Bring It Home** — inspect model sizes and disk space, select a simulated local model, and inspect its process.
+8. **Standing Orders** — read a skill, perform an inspection manually, enable a tool, decline a request, then approve and compare.
+9. **Ghost in the Downloads** — apply those skills to a malicious file, an injected instruction, and a persistent process.
+
+The agent sequence adapts the [Sandbox Series workshop progression](https://github.com/CUNY-AI-Lab/sandbox-series/blob/main/WORKSHOP.md): instructions and controlled comparisons, then sources, then skills and tools. Exercise completion checks commands and saved work, not whether generated answers are accurate. The comparison exercise asks players to record evidence and note scripted fallbacks. Local-model behavior in this game is simulated, not a downloaded inference runtime.
+
+Version 2 saves migrate by chapter and challenge identifiers to version 3, retaining files and progress. Returning players keep their current task and can replay the new preparation chapters from the sidebar.
 
 Chapters unlock in order and can be replayed from the sidebar. Progress is saved in the browser, and on the player's CUNY account after CUNY Login (see Saved progress).
 
@@ -17,7 +24,7 @@ Chapters unlock in order and can be replayed from the sidebar. Progress is saved
 
 Kale sits next to the prompt. It jumps when you complete a challenge, looks worried and explains when a command fails, gives a hint (then a bigger one) when clicked, and throws confetti when a chapter or the whole game is done. It can be switched off in the sidebar, and it stays still when the system asks for reduced motion.
 
-When the Worker has a gateway key, Kale's lines and the in-game agent's cloud answers come from a fast language model (DeepSeek V4.1 Flash through the CUNY AI Lab gateway). Otherwise both use scripted lines. Challenges never depend on what the model says, so the game plays the same either way. The local model in Chapter 3 is simulated and never makes a network call, which matches what the game tells players.
+When the Worker has a gateway key, Kale's lines and the in-game agent's cloud answers come from a fast language model (DeepSeek V4.1 Flash through the CUNY AI Lab gateway). Otherwise both use scripted lines. Challenges never depend on what the model says, so the game plays the same either way. The local model in Chapter 7 is simulated and never makes a network call, which matches what the game tells players.
 
 Model-written lines carry no label. Scripted stand-ins for the agent's cloud answers say why they appeared (model not connected, busy, or no answer). Each model request is made once and never retried. Clicking Kale again while a hint is on its way does nothing; a newer line cancels an older request. After a rate limit, or three failures in a row, the game uses scripted lines for a minute or two before asking again.
 

@@ -15,7 +15,7 @@ const TIMEOUT_MS = 12_000;
 // Every field the page may send, with its length cap
 const LIMITS = {
   event: 20, chapter: 80, challenge: 240, hint: 300, command: 200, output: 600, cwd: 120,
-  question: 300, system: 600, context: 1_800, allowed: 300,
+  question: 300, system: 600, context: 1_800, allowed: 600, attempts: 4,
 } as const;
 type Field = keyof typeof LIMITS;
 
@@ -30,6 +30,8 @@ You speak in one short speech bubble: one or two sentences, at most 30 words, pl
 Be warm, a little odd and playful, never sarcastic or condescending. Never use a colon or a semicolon. Skip stock praise such as "Great job", "Nailed it" or "You've got this"; say what the player did instead. Use at most one exclamation mark.
 Put commands in single quotes, like 'ls'.
 Use only the facts you are given. Do not invent files, folders, commands or flags.
+When a command fails, address that failure and the current directory before returning to the challenge. A missing path does not prove a directory needs creating. Ask the player to check it first.
+When the same command has failed repeatedly, suggest a different diagnostic step instead of repeating the lesson or telling them to try again. Do not tease, withhold help, or claim they are close without evidence.
 Help comes in steps from 0 (encourage) to 5 (the exact command). Say only what "What you may reveal" allows, in your own words.
 Give an exact command with its arguments only when an official hint is provided.`;
 
@@ -67,10 +69,10 @@ export function buildRequest(body: unknown): { messages: Message[]; maxTokens: n
       `What you may reveal: ${field(b, 'allowed') || 'Encouragement only.'}`,
     ];
     // The page sends the exact command only at the top step; below it the model never sees it
-    const hint = field(b, 'hint');
+    const hint = level === 5 ? field(b, 'hint') : '';
     if (hint) facts.push(`Official hint: ${hint}`);
     const command = field(b, 'command');
-    if (command) facts.push(`Last command: ${command}`, `Terminal output:\n${field(b, 'output')}`);
+    if (command) facts.push(`Last command: ${command}`, `Terminal output:\n${field(b, 'output')}`, `Attempts with this command: ${Math.max(1, Math.min(99, Number(field(b, 'attempts')) || 1))}`);
     return {
       messages: [{ role: 'system', content: SPRITE_SYSTEM }, { role: 'user', content: `${facts.join('\n')}\n\nWrite Kale's speech bubble.` }],
       maxTokens: 90,

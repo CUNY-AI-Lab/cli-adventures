@@ -1,7 +1,7 @@
 // /api/llm against a fake gateway: node --test
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { handleLlm, cleanReply } from '../src/llm.ts';
+import { handleLlm, cleanReply, buildRequest } from '../src/llm.ts';
 
 const ENV = { CAIL_GATEWAY_API_KEY: 'sk-cail-test', CAIL_GATEWAY_URL: 'https://gateway.test/v1', LLM_MODEL: 'deepseek-v4.1-flash-1017' };
 const realFetch = globalThis.fetch;
@@ -99,4 +99,11 @@ test('gateway failures become 502 so the page falls back', async () => {
 test('long replies are trimmed at a sentence', () => {
     const text = cleanReply('First sentence here. Second sentence is much longer and keeps going on and on.', 40);
     assert.equal(text, 'First sentence here.');
+});
+
+test('sprite prompts preserve failure context and withhold official answers below the top step', () => {
+    const built=buildRequest({...SPRITE,attempts:3,hint:'Use cd secret',level:3});
+    assert.match(built.messages[1].content,/Attempts with this command: 3/);
+    assert.doesNotMatch(built.messages[1].content,/Official hint|cd secret/);
+    assert.match(built.messages[0].content,/missing path does not prove a directory needs creating/);
 });

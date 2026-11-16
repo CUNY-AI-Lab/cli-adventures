@@ -13,33 +13,33 @@ const Coach = (() => {
     // Concepts in the order the chapters teach them; `chapter` is where each first appears
     const CONCEPTS = [
         { id: 'navigate', label: 'Moving around', chapter: 0, commands: ['cd', 'pwd', 'ls'],
-          idea: "'ls' lists, 'cd' changes directory, 'pwd' prints where you are. One of those, surely.",
-          question: "I wonder where you are right now. 'pwd' knows." },
+          idea: "'ls' lists names, 'cd' changes directory, and 'pwd' shows your current directory.",
+          question: "Use 'pwd' to check where you are before choosing a path." },
         { id: 'read', label: 'Reading files', chapter: 0, commands: ['cat', 'less', 'head', 'tail'],
-          idea: "'cat' prints a file. Suspiciously useful here.",
+          idea: "'cat' displays a file. Give it the file name or its path.",
           question: "Which file has it, and is it even in this directory?" },
         { id: 'organize', label: 'Making and moving files', chapter: 0, commands: ['mkdir', 'touch', 'cp', 'mv', 'rm'],
-          idea: "'mkdir' makes a directory, 'cp' copies, 'mv' moves or renames. Pick your tool.",
+          idea: "'mkdir' creates a directory. 'cp' copies a file, and 'mv' moves or renames one.",
           question: "What should exist when you're done, and where?" },
         { id: 'archives', label: 'Archives', chapter: 0, commands: ['unzip', 'zip', 'tar'],
-          idea: "'unzip' extracts a .zip where it sits. Just saying.",
+          idea: "'unzip' needs an archive name. It extracts files into your current directory.",
           question: "I wonder which directory the archive is in." },
-        { id: 'permissions', label: 'Permissions', chapter: 1, commands: ['chmod'],
-          idea: "'ls -l' shows permissions, 'chmod' changes them. Funny how that works.",
+        { id: 'permissions', label: 'Permissions', chapter: 2, commands: ['chmod'],
+          idea: "'ls -l' shows permissions. 'chmod' changes who can read, write or run a file.",
           question: "Who can read that file right now? 'ls -l' will tell on them." },
-        { id: 'environment', label: 'Variables and programs', chapter: 1, commands: ['export', 'env', 'which', 'pkg', 'agent'],
-          idea: "'export NAME=value' sets a variable, 'which' locates a program. Worth a thought.",
+        { id: 'environment', label: 'Variables and programs', chapter: 2, commands: ['export', 'env', 'which', 'pkg', 'agent'],
+          idea: "'export NAME=value' sets a variable. 'which' locates an installed program.",
           question: "What name and value is the program expecting?" },
         { id: 'processes', label: 'Processes and disk', chapter: 2, commands: ['ps', 'kill', 'df', 'du', 'models'],
-          idea: "'ps' lists processes, 'df -h' reports free disk space. One of them knows.",
+          idea: "'ps' lists processes. 'df -h' reports free disk space.",
           question: "What's running, and what's free? Something reports that." },
-        { id: 'search', label: 'Searching text', chapter: 3, commands: ['grep', 'wc', 'find'],
-          idea: "'grep word file' prints the matching lines. I wonder what word you'd pick.",
+        { id: 'search', label: 'Searching text', chapter: 1, commands: ['grep', 'wc', 'find'],
+          idea: "'grep' searches text. Give it the word to find, then the file to search.",
           question: "What word would be on the line you want?" },
-        { id: 'redirect', label: 'Writing output to files', chapter: 4, commands: ['echo'],
-          idea: "'>' writes output to a file, '>>' appends. Small difference, large regrets.",
+        { id: 'redirect', label: 'Writing output to files', chapter: 1, commands: ['echo'],
+          idea: "'>' replaces a file's contents. '>>' adds to the end without replacing them.",
           question: "What text, into which file?" },
-        { id: 'scripts', label: 'Scripts and schedules', chapter: 5, commands: ['sh', 'crontab', 'file', 'curl'],
+        { id: 'scripts', label: 'Scripts and schedules', chapter: 8, commands: ['sh', 'crontab', 'file', 'curl'],
           idea: "'crontab -l' lists scheduled jobs, 'file' identifies what a file really is. Trust neither blindly.",
           question: "What runs without being asked, and who scheduled it?" },
     ];
@@ -67,8 +67,8 @@ const Coach = (() => {
 
     // The command a challenge's official hint shows, e.g. "Type 'cd documents'" -> cd documents
     function hintCommand(hint) {
-        const quoted = String(hint || '').match(/'([^']+)'/);
-        const command = quoted ? quoted[1].trim() : '';
+        const quoted = [...String(hint || '').matchAll(/'([^']+)'/g)].map(m => m[1].trim());
+        const command = quoted.filter(value => BY_COMMAND[value.split(/\s+/)[0]]).at(-1) || '';
         const program = command.split(/\s+/)[0] || '';
         return { command, program, needsArg: command.includes(' '), concept: BY_COMMAND[program] || null };
     }
@@ -79,14 +79,47 @@ const Coach = (() => {
     // What Kale says when clicked again before the player has earned the next step: pointers
     // to the page itself, in order, then round again. None of them names the answer.
     const ASIDES = [
-        () => "The Commands menu lists everything you've learned. Just a thought.",
-        () => 'Two letters, then Tab. The shell finishes your sentences.',
-        ctx => `The status bar says you're in ${ctx.cwd || '~'}. I wonder if that's the right place.`,
+        () => "The Commands menu explains each command and its arguments.",
+        () => 'Type the first letters of a name, then press Tab to complete it.',
+        ctx => `The status bar says you're in ${ctx.cwd || '~'}. Check paths from there.`,
         () => 'Up arrow recalls your last command. Typos are fixable.',
-        () => "I know the answer. I'm being difficult. Try something, or open Hint under the challenge.",
+        () => "Open Hint under the challenge for a worked example.",
     ];
 
     const normalize = text => String(text).toLowerCase().replace(/[`'"]/g, '').replace(/\s+/g, ' ').trim();
+
+    // Diagnose only what the command and shell error establish; never guess the filesystem.
+    function failureAdvice(ctx) {
+        const command = String(ctx.command || '').trim();
+        const output = String(ctx.output || '').replace(/\u001b\[[\d;]*m/g, '');
+        const code = ctx.code || '';
+        if (!command || (!output && !code)) return '';
+        const words = command.match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g) || [];
+        const program = words[0] || '';
+        const args = words.slice(1).map(w => w.replace(/^['"]|['"]$/g, ''));
+        const cwd = String(ctx.cwd || '~');
+        const repeated = Number(ctx.attempts) >= 2;
+        if (code === 'missing_arg' || /missing (?:file|destination|operand|argument)|usage:/i.test(output)) {
+            if (['mv', 'cp'].includes(program)) return `'${program}' needs a source and a destination. Add both paths after the command, separated by a space.`;
+            if (program === 'unzip') return `Add the archive name after 'unzip'. Use 'ls' to check its spelling in ${cwd}.`;
+            return `Add the required name or path after '${program}'. The Commands menu shows its syntax.`;
+        }
+        if (code === 'not_found' || /no such file|cannot find|can't find|cannot stat|not found/i.test(output)) {
+            if (/command not found/i.test(output)) return `The shell does not recognize '${program}'. Check its spelling in Commands.`;
+            const folder = cwd.replace(/\/$/, '').split('/').at(-1);
+            const duplicated = args.find(path => !path.startsWith('/') && !path.startsWith('~') && folder && path.split('/')[0] === folder);
+            if (duplicated) return `You're already in ${cwd}. Starting a path with '${folder}/' looks for another ${folder} inside it. Check the path from here.`;
+            if (program === 'mv' || program === 'cp') return repeated
+                ? `That path error happened again. From ${cwd}, check the source and destination separately with 'ls' before retrying.`
+                : `A source or destination path could not be found from ${cwd}. Check both with 'ls'; don't create another directory until you've checked the destination.`;
+            return `That path wasn't found from ${cwd}. Use 'ls' to check the names here, or start a home-directory path with '~/'.`;
+        }
+        if (code === 'not_dir' || /not a directory/i.test(output)) return `That path names a file. Use 'cd' for directories and 'cat' to read a file.`;
+        if (code === 'is_dir' || /is a directory/i.test(output)) return `That path names a directory. Use 'ls' to see the files inside it.`;
+        if (code === 'permission' || /permission denied/i.test(output)) return `Access was denied. Check the permissions with 'ls -l' before changing them.`;
+        if (code === 'exists' || /file exists|already exists/i.test(output)) return `That name already exists. Use 'ls' to check it before choosing a different name or continuing.`;
+        return '';
+    }
 
     function create(saved) {
         let s = null;
@@ -122,12 +155,12 @@ const Coach = (() => {
             const h = hintCommand(ctx.hint);
             const concept = BY_ID[h.concept];
             switch (LEVELS[level]) {
-                case 'encourage': return 'Closer than it looks. Read it once more.';
-                case 'restate': return `So. ${sentence(ctx.challenge)} I wonder which command does that.`;
-                case 'concept': return concept ? concept.idea : `${sentence(ctx.challenge)} I wonder what does that.`;
-                case 'question': return concept ? concept.question : 'What do you know so far, and what is still a mystery?';
+                case 'encourage': return 'Try one step at a time. Start by checking your current directory.';
+                case 'restate': return sentence(ctx.challenge);
+                case 'concept': return concept ? concept.idea : sentence(ctx.challenge);
+                case 'question': return concept ? concept.question : 'Check the current directory and the names shown by ls.';
                 case 'approach': return h.program
-                    ? `'${h.program}'${h.needsArg ? ', plus an argument. I wonder which one.' : ', all by itself. Bold.'}`
+                    ? (h.needsArg ? `Use '${h.program}' with the name or path required by this challenge.` : `Run '${h.program}' without an argument.`)
                     : ctx.hint;
                 default: return ctx.hint;
             }
@@ -144,21 +177,23 @@ const Coach = (() => {
             pending = { challenge: ctx.challengeId, level, program: h.program, at: ctx.now };
             // At the cap a click still earns something new: the next pointer to the page itself
             const aside = held && level < 5;
-            const words = aside ? ASIDES[here.asides++ % ASIDES.length](ctx) : text(level, ctx);
+            const advice = level < 5 ? failureAdvice(ctx) : '';
+            const words = advice || (aside ? ASIDES[here.asides++ % ASIDES.length](ctx) : text(level, ctx));
             return { level, ceiling, held, name: LEVELS[level], text: words, reveal: level === 5 ? ctx.hint : '' };
         }
 
         // Kale's line after a failed command: the step the cap allows, without the command itself
         function errorHint(ctx) {
             const level = Math.min(cap(ctx), 4);
-            return { level, name: LEVELS[level], text: text(level, ctx) };
+            const advice = failureAdvice(ctx);
+            return { level, name: LEVELS[level], text: advice || text(level, ctx), specific: !!advice };
         }
 
         // A model's reply below the top step must not contain the exact command
         function leaks(reply, ctx, level) {
             if (level >= 5) return false;
-            const { command } = hintCommand(ctx.hint);
-            return !!command && command.includes(' ') && normalize(reply).includes(normalize(command));
+            const commands = [...String(ctx.hint || '').matchAll(/'([^']+)'/g)].map(m => m[1].trim());
+            return commands.some(command => BY_COMMAND[command.split(/\s+/)[0]] && command.includes(' ') && normalize(reply).includes(normalize(command)));
         }
 
         // One command's result: update skills, the challenge's error count and the hint log
@@ -270,7 +305,7 @@ const Coach = (() => {
         },
     };
 
-    return { create, CONCEPTS, LEVELS, TASKS, conceptsOf, hintCommand };
+    return { create, CONCEPTS, LEVELS, TASKS, conceptsOf, hintCommand, failureAdvice };
 })();
 
 if (typeof module !== 'undefined') module.exports = Coach;
