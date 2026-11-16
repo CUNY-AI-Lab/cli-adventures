@@ -46,7 +46,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const titlePath = $('titlePath');
     document.querySelectorAll('.handle').forEach(el => { el.textContent = Handle.name; });
     const cwdPath = $('cwdPath');
-    const statusChallenge = $('statusChallenge');
     const stepCount = $('stepCount');
     const progressBar = $('progressBar');
     const chapterLabel = $('chapterLabel');
@@ -171,7 +170,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const box = element('div', 'line line-chapter');
         box.append(element('p', 'chapter-heading', `Chapter ${started.index + 1} · ${started.title}`));
         if (started.intro) box.append(element('p', '', started.intro));
-        // What to do first is in the challenge panel; it is not repeated here
+        // The current task stays in the terminal footer.
         output.append(box);
     }
 
@@ -275,12 +274,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function updateLocation() {
         const g = view();
-        prompt.textContent = g.promptText();
-        prompt.dataset.mobilePrompt = g.pending ? g.promptText() : `${g.getPath()} $`;
+        const path = element('span', 'prompt-path', g.pending ? g.promptText() : g.promptText().replace(/\$$/, ''));
+        path.dataset.mobilePrompt = g.pending ? g.promptText() : g.getPath();
+        prompt.replaceChildren(path);
+        if (!g.pending) prompt.append(element('span', 'prompt-mark', '$'));
         prompt.classList.toggle('is-approval', !!g.pending);
         input.setAttribute('aria-label', g.pending ? 'Answer y or n' : realMode ? 'Linux command' : 'Command');
         cwdPath.textContent = g.getPath();
         titlePath.textContent = g.getPath();
+        fitCommand();
     }
 
     function updateChallenge() {
@@ -299,7 +301,6 @@ document.addEventListener('DOMContentLoaded', () => {
             progressBar.textContent = `${review.i} of ${review.tasks.length}`;
             challengeText.textContent = t.text;
             hintText.textContent = "Use the commands you just practised. The Commands menu is still available. Type skip to continue.";
-            statusChallenge.textContent = `Review ${review.i + 1}/${review.tasks.length}`;
             return;
         }
         const c = view().currentChallenge();
@@ -310,7 +311,6 @@ document.addEventListener('DOMContentLoaded', () => {
         progressBar.textContent = `${c.index} of ${c.total}`;
         challengeText.textContent = c.text;
         hintText.replaceChildren(renderQuoted(c.hint || ''));
-        statusChallenge.textContent = `Chapter ${c.chapterIndex + 1} · ${Math.min(c.index, c.total)}/${c.total} complete`;
     }
 
     // The real terminal covers Chapter 1 so far; the others stay in the simulator

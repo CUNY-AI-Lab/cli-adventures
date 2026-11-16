@@ -192,7 +192,7 @@ const BitSprite = (() => {
             canvas.height = innerHeight * ratio;
             canvas.hidden = false;
             const colors = ['#2f6b34', '#4f9a48', '#86c96f', '#cfe3b4', '#7fbf7f'];
-            const from = root.getBoundingClientRect();
+            const from = button.getBoundingClientRect();
             const pieces = Array.from({ length: big ? 220 : 90 }, () => {
                 const x = big ? Math.random() * innerWidth : from.left + from.width / 2;
                 const y = big ? -20 - Math.random() * innerHeight * 0.3 : from.top;
@@ -329,7 +329,7 @@ const BitSprite = (() => {
             },
             setEnabled(on) {
                 enabled = on;
-                root.hidden = !on;
+                button.hidden = !on;
                 if (!on) hide();
             },
         };

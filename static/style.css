@@ -1,12 +1,11 @@
-@font-face{font-family:'IBM Plex Mono';src:url('./fonts/ibm-plex-mono-latin-400.woff2') format('woff2');font-weight:400;font-display:swap}
-@font-face{font-family:'IBM Plex Mono';src:url('./fonts/ibm-plex-mono-latin-500.woff2') format('woff2');font-weight:500;font-display:swap}
 @font-face{font-family:Barlow;src:url('./fonts/barlow-500.woff2') format('woff2');font-weight:500;font-display:swap}
 
 /* Tokens. Every text colour clears 4.5:1 on the surfaces it sits on. */
 :root {
     --suite-font: Barlow, Arial, sans-serif;
     --font-ui: Barlow, system-ui, -apple-system, 'Segoe UI', sans-serif;
-    --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --font-mono: 'DejaVu Sans Mono', 'Liberation Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --fs-terminal: 0.875rem;
 
     --page: #111111;
     --panel: #1a1a19;
@@ -271,7 +270,7 @@ a.tab:focus-visible { outline-offset: -2px; }
     flex-direction: column;
     min-height: 0;
     padding: 0 16px;
-    font: 400 var(--fs-body)/1.55 var(--font-mono);
+    font: 400 var(--fs-terminal)/1.5 var(--font-mono);
 }
 
 .output {
@@ -348,20 +347,23 @@ a.tab:focus-visible { outline-offset: -2px; }
 }
 
 .input-line {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0 0.6ch;
-    padding: 10px 56px 12px 0;
+    display: grid;
+    grid-template-columns: fit-content(40%) minmax(0, 1fr) auto auto;
+    align-items: start;
+    gap: 0.6ch;
+    padding: 10px 0 12px;
     border-top: 1px solid var(--line);
 }
 .input-line:focus-within { border-top-color: var(--green); }
-/* A long path pushes the input onto its own line rather than being cut off */
-.input-line .prompt { white-space: normal; overflow-wrap: anywhere; }
+/* Keep the first command line beside the prompt, even when the path is long. */
+.input-line .prompt { display:flex; min-width:0; padding:4px 0; white-space:nowrap; }
+.prompt-path { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.prompt-mark { flex:none; }
 #commandInput {
-    flex: 1 1 10ch;
+    width: 100%;
     min-width: 0;
-    padding: 0;
+    min-height: 29px;
+    padding: 4px 0;
     border: 0;
     border-radius: 0;
     outline: none;
@@ -374,42 +376,37 @@ a.tab:focus-visible { outline-offset: -2px; }
 }
 
 .status-bar {
-    display: flex;
-    align-items: center;
-    gap: 18px;
-    min-height: 30px;
-    padding: 4px 14px;
-    overflow: hidden;
+    flex: none;
+    padding: 8px 14px;
     background: var(--chrome);
     border-top: 1px solid var(--line);
-    color: var(--muted);
-    font-size: var(--fs-small);
-    white-space: nowrap;
+    color: var(--text);
+    font: 400 14px/1.4 var(--font-mono);
+    overflow-wrap: anywhere;
 }
-.status-bar > * { overflow: hidden; text-overflow: ellipsis; }
-.status-cwd { flex: 0 1 auto; min-width: 0; color: var(--text); font-family: var(--font-mono); }
-.status-challenge { flex: 1 1 0; min-width: 0; }
-.status-keys { flex: none; margin-left: auto; }
-.status-keys kbd { font-size: var(--fs-label); }
+.status-bar .task-context { margin:0 0 3px; color:var(--muted); font:400 12px/1.4 var(--font-mono); }
+.status-bar .challenge { padding:0; border:0; font:inherit; }
 
 /* ---------- Bit, the sprite by the prompt ---------- */
 .sprite {
-    position: absolute;
-    right: 8px;
-    bottom: 3px;
+    position: relative;
+    flex: none;
     z-index: 5;
 }
 .sprite-button {
+    position: relative;
     display: grid;
     place-items: center;
-    width: 56px;
-    height: 60px;
+    width: 30px;
+    height: 29px;
     padding: 0;
     border: 0;
     border-radius: 10px;
     background: transparent;
     cursor: pointer;
 }
+.sprite-button svg { width:24px; height:27px; }
+.sprite-button[hidden] { display:none; }
 .sprite-button:hover { background: rgba(255, 255, 255, 0.06); }
 .bit { overflow: visible; transform-origin: 50% 100%; animation: bit-bob 2.6s ease-in-out infinite; }
 .sprite.is-jumping .bit { animation: bit-jump 0.7s ease-out; }
@@ -815,10 +812,7 @@ summary:hover { color: var(--green); }
     .mission-head { padding: 0 12px; }
     .mission-body { gap: 6px; padding: 0 12px 12px; }
     .mission .challenge { font-size: var(--fs-body); }
-    /* Smaller type in the output fits a command's result on fewer lines; the prompt
-       itself stays at 16px so iOS does not zoom into it. */
-    .terminal { padding: 0 12px; font-size: var(--fs-small); line-height: 1.5; }
-    .terminal #commandInput { font-size: 1rem; }
+    .terminal { padding: 0 12px; }
     .title-bar { padding-left: 12px; }
 }
 
@@ -828,9 +822,6 @@ summary:hover { color: var(--green); }
 }
 
 @media (pointer: coarse) {
-    .status-keys { display: none; }
-    /* 16px keeps iOS from zooming into the prompt */
-    #commandInput { font-size: 1rem; }
     .command-list button { min-height: 40px; }
 }
 
@@ -850,7 +841,7 @@ summary:hover { color: var(--green); }
 
 /* Bit napping during a chapter review */
 .sprite[data-mood="sleep"] .sprite-button { opacity: 0.55; filter: grayscale(0.7); }
-.sprite[data-mood="sleep"]::before {
+.sprite[data-mood="sleep"] .sprite-button::before {
     content: "z z";
     position: absolute;
     top: -14px;
@@ -893,11 +884,8 @@ summary:hover { color: var(--green); }
 }
 @media(min-width:960px) and (min-height:620px) { .terminal-canvas { min-height:0; } }
 
-/* Put the task first; chapter information is available without taking its place. */
-.task-context { margin:0; padding:14px 18px 0; color:var(--muted); font:500 13px/1.4 var(--font-ui); }
-.mission-task { padding:8px 18px 10px; }
-.mission-task .challenge { flex:1; min-width:0; padding:0; border:0; overflow-wrap:anywhere; }
-.mission-actions { display:flex; flex-wrap:wrap; gap:4px 16px; padding:0 18px 12px; }
+/* Hints and chapter information follow the task in the terminal footer. */
+.mission-actions { display:flex; flex-wrap:wrap; gap:4px 16px; padding:8px 18px 12px; }
 .mission-actions > details { min-width:0; }
 .mission-actions > details[open] { flex-basis:100%; }
 .mission-actions summary { min-height:36px; font-size:13px; color:var(--muted); }
@@ -906,7 +894,7 @@ summary:hover { color: var(--green); }
 .mission-actions .hint p { padding:2px 0 8px; overflow-wrap:anywhere; }
 .chapter-details .mission-body { padding:4px 0 8px; }
 #commandInput { resize:none; overflow-y:auto; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.5; max-height:160px; }
-.run-command { align-self:flex-end; min-height:34px; padding:4px 9px; border:1px solid var(--line-strong); border-radius:4px; background:transparent; color:var(--text); font:500 12px var(--font-ui); cursor:pointer; }
+.run-command { min-height:29px; padding:2px 8px; border:1px solid var(--line-strong); border-radius:4px; background:transparent; color:var(--text); font:400 12px var(--font-mono); cursor:pointer; }
 .run-command:hover { background:var(--chrome); }
 .command-text { overflow-wrap:anywhere; }
 @media(max-width:959px) {
@@ -917,52 +905,38 @@ summary:hover { color: var(--green); }
     .window-title { font-size:11px; }
     .window-button { display:none; }
     .tab,.mode-toggle { min-height:26px; font-size:11px; }
-    .input-line { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:4px 10px; padding:8px 0 10px; }
-    .input-line .prompt { grid-column:1; grid-row:1; padding-right:0; }
-    .input-line .run-command { grid-column:2; grid-row:1; min-height:28px; padding:2px 8px; }
-    .input-line .prompt,.line-cmd .prompt { display:block; font-size:0; white-space:normal; overflow-wrap:anywhere; }
-    .input-line .prompt::after,.line-cmd .prompt::after { content:attr(data-mobile-prompt); font-size:12px; line-height:1.4; }
-    .input-line .prompt::after { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .line-cmd .command-text { display:block; }
-    #commandInput { grid-column:1 / -1; grid-row:2; width:100%; min-height:26px; font-size:16px; }
-    .status-bar { min-height:24px; gap:10px; padding:3px 12px; font-size:11px; }
-    .status-cwd { display:none; }
-    .status-keys { display:none; }
-    .sprite { display:contents; }
-    .input-line { order:2; }
-    .sprite-button { position:absolute; right:62px; top:-27px; width:28px; height:26px; }
-    .sprite-button svg { width:22px; height:25px; }
+    .input-line { padding:8px 0 10px; }
+    .input-line .prompt { gap:0.6ch; }
+    .prompt-path,.line-cmd .prompt { font-size:0; }
+    .prompt-path::after,.line-cmd .prompt::after { content:attr(data-mobile-prompt); font-size:var(--fs-terminal); line-height:1.5; }
+    .prompt-path::after { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .line-cmd .prompt { margin-right:8px; }
+    .status-bar { padding:8px 12px; }
     .sprite .sprite-button .bit { animation:none; }
-    .bubble { position:relative; order:1; flex:none; right:auto; top:auto; bottom:auto; width:auto; max-width:none; margin:4px 0 8px; max-height:var(--help-max,130px); overflow-y:auto; font-size:14px; line-height:1.4; box-shadow:none; }
+    .bubble { position:relative; right:auto; top:auto; bottom:auto; width:auto; max-width:none; margin:4px 0 8px; max-height:var(--help-max,130px); overflow-y:auto; font-size:14px; line-height:1.4; box-shadow:none; }
     .bubble::after { display:none; }
     .terminal .output { min-height:var(--output-min,48px); }
     .terminal.has-bubble .output { padding-bottom:10px; }
     .terminal.has-bubble .output { padding-top:10px; }
-    .task-context { padding:12px 12px 0; }
-    .mission-task { padding:8px 12px 4px; }
-    .mission-task .challenge { font-size:16px; line-height:1.4; }
-    .mission-actions { display:block; padding:0 12px 8px; }
+    .mission-actions { display:block; padding:8px 12px; }
     .mission-actions .chapter-details { margin-top:12px; }
     .mission-actions summary { min-height:36px; }
     .line-chapter { margin:8px 0 4px; padding:0; border:0; background:none; color:var(--muted); font-size:12px; }
     .chapter-heading { color:var(--muted); font-weight:400; }
     body.is-typing .page-header,body.is-typing .suite-nav,body.is-typing .reference { display:none; }
-    body.is-typing .layout { position:fixed; top:var(--visual-top,0px); left:0; right:0; height:var(--visual-height); max-width:none; padding:6px 12px; grid-template-rows:minmax(120px,1fr) auto; grid-template-areas:"window" "mission"; gap:6px; overflow:hidden; z-index:20; background:var(--page); }
+    body.is-typing .layout { position:fixed; top:var(--visual-top,0px); left:0; right:0; height:var(--visual-height); max-width:none; padding:6px 12px; grid-template-rows:minmax(0,1fr); grid-template-areas:"window"; gap:6px; overflow:hidden; z-index:20; background:var(--page); }
     body.is-typing .terminal-canvas,body.is-typing .window { height:100%; min-height:0; }
     body.is-typing .window.is-expanded { position:relative; inset:auto; z-index:auto; }
     body.is-typing .title-bar { display:none; }
-    body.is-typing .mission-actions { display:none; }
-    body.is-typing .mission-task { padding-top:8px; }
-    body.is-typing .status-bar { display:none; }
+    body.is-typing .mission { display:none; }
 }
 
 @media(max-width:959px) {
     body.is-typing .bubble-name { display:none; }
     body.is-typing .bubble { max-height:var(--help-max,60px); margin:2px 0; padding:6px 30px 6px 10px; font-size:13px; }
-    body.is-typing .input-line { padding:4px 0 6px; gap:2px 10px; }
+    body.is-typing .input-line { padding:4px 0 6px; }
     body.is-typing #commandInput { max-height:160px; }
     body.is-typing .output { min-height:var(--output-min,48px); }
-    body.is-typing .mission { max-height:calc(var(--visual-height) - 140px); overflow:auto; }
 }
 
 /* Curriculum context belongs inside the chapter disclosure. */

@@ -7,7 +7,6 @@
     <meta name="theme-color" content="#121318">
     <meta name="description" content="Learn the command line, then put an AI agent to work in it: local models, knowledge bases, system prompts and a malware hunt.">
     <title>CLI Adventures (beta)</title>
-    <link rel="preload" href="static/fonts/ibm-plex-mono-latin-400.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="static/style.css">
     <link rel="stylesheet" href="static/suite-navigation.css">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E💻%3C/text%3E%3C/svg%3E" type="image/svg+xml">
@@ -51,11 +50,6 @@
                         <p>Type a command and press Enter.</p>
                     </div>
                 </div>
-                <form class="input-line" id="commandForm" autocomplete="off">
-                    <span class="prompt" id="prompt" aria-hidden="true"></span>
-                    <textarea id="commandInput" name="command" rows="1" aria-label="Command" aria-describedby="cwdStatus" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send" wrap="soft"></textarea>
-                    <button class="run-command" type="submit" aria-label="Run command">Run</button>
-                </form>
                 <div class="sprite" id="sprite" data-mood="idle">
                     <div class="bubble" id="bubble" hidden>
                         <p class="bubble-name" id="bubbleName" aria-hidden="true">Kale</p>
@@ -64,39 +58,40 @@
                             <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M4 4l8 8M12 4l-8 8"/></svg>
                         </button>
                     </div>
-                    <button class="sprite-button" id="spriteButton" type="button" aria-label="Ask Kale for a hint">
-                        <svg class="bit" viewBox="0 0 16 18" width="48" height="54" shape-rendering="crispEdges" aria-hidden="true">
-                            <path class="kale-stalk" d="M7 13h2v1h-2zM7 14h2v1h-2zM7 15h2v1h-2zM7 16h2v1h-2zM6 17h4v1h-4z"/>
-                            <path class="kale-dark" d="M4 0h2v1h-2zM8 0h2v1h-2zM11 0h2v1h-2zM2 1h2v1h-2zM6 1h2v1h-2zM10 1h1v1h-1zM13 1h1v1h-1zM1 2h1v1h-1zM14 2h1v1h-1zM0 3h1v1h-1zM15 3h1v1h-1zM0 4h1v1h-1zM15 4h1v1h-1zM1 5h1v1h-1zM14 5h1v1h-1zM0 6h1v1h-1zM15 6h1v1h-1zM0 7h1v1h-1zM15 7h1v1h-1zM1 8h1v1h-1zM14 8h1v1h-1zM0 9h1v1h-1zM15 9h1v1h-1zM1 10h1v1h-1zM14 10h1v1h-1zM2 11h2v1h-2zM12 11h2v1h-2zM4 12h2v1h-2zM10 12h2v1h-2zM6 13h1v1h-1zM9 13h1v1h-1z"/>
-                            <path class="kale-mid" d="M4 1h2v1h-2zM8 1h2v1h-2zM11 1h2v1h-2zM2 2h2v1h-2zM5 2h3v1h-3zM9 2h3v1h-3zM13 2h1v1h-1zM1 3h2v1h-2zM4 3h6v1h-6zM11 3h4v1h-4zM1 4h1v1h-1zM3 4h3v1h-3zM7 4h5v1h-5zM13 4h2v1h-2zM2 5h7v1h-7zM10 5h4v1h-4zM1 6h2v1h-2zM4 6h8v1h-8zM13 6h2v1h-2zM1 7h14v1h-14zM2 8h1v1h-1zM4 8h8v1h-8zM13 8h1v1h-1zM1 9h5v1h-5zM7 9h2v1h-2zM10 9h5v1h-5zM2 10h2v1h-2zM5 10h6v1h-6zM12 10h2v1h-2zM4 11h8v1h-8zM6 12h4v1h-4z"/>
-                            <path class="kale-light" d="M4 2h1v1h-1zM8 2h1v1h-1zM12 2h1v1h-1zM3 3h1v1h-1zM10 3h1v1h-1zM2 4h1v1h-1zM6 4h1v1h-1zM12 4h1v1h-1zM9 5h1v1h-1zM3 6h1v1h-1zM12 6h1v1h-1zM3 8h1v1h-1zM12 8h1v1h-1zM6 9h1v1h-1zM9 9h1v1h-1zM4 10h1v1h-1zM11 10h1v1h-1z"/>
-                            <g class="bit-eyes bit-eyes-idle"><rect x="5" y="6" width="1" height="2"/><rect x="10" y="6" width="1" height="2"/></g>
-                            <g class="bit-eyes bit-eyes-happy"><rect x="4" y="6" width="2" height="1"/><rect x="10" y="6" width="2" height="1"/></g>
-                            <g class="bit-eyes bit-eyes-worried"><rect x="6" y="6" width="1" height="2"/><rect x="9" y="6" width="1" height="2"/></g>
-                            <rect class="bit-mouth bit-mouth-idle" x="7" y="9" width="2" height="1"/>
-                            <rect class="bit-mouth bit-mouth-happy" x="6" y="9" width="4" height="1"/>
-                            <g class="bit-blush"><rect x="4" y="8" width="1" height="1"/><rect x="11" y="8" width="1" height="1"/></g>
-                            <rect class="bit-sweat" x="15" y="1" width="1" height="2"/>
-                        </svg>
-                    </button>
+                    <form class="input-line" id="commandForm" autocomplete="off">
+                        <span class="prompt" id="prompt" aria-hidden="true"></span>
+                        <textarea id="commandInput" name="command" rows="1" aria-label="Command" aria-describedby="cwdStatus currentChallenge" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send" wrap="soft"></textarea>
+                        <button class="run-command" type="submit" aria-label="Run command">Run</button>
+                        <button class="sprite-button" id="spriteButton" type="button" aria-label="Ask Kale for a hint">
+                            <svg class="bit" viewBox="0 0 16 18" width="48" height="54" shape-rendering="crispEdges" aria-hidden="true">
+                                <path class="kale-stalk" d="M7 13h2v1h-2zM7 14h2v1h-2zM7 15h2v1h-2zM7 16h2v1h-2zM6 17h4v1h-4z"/>
+                                <path class="kale-dark" d="M4 0h2v1h-2zM8 0h2v1h-2zM11 0h2v1h-2zM2 1h2v1h-2zM6 1h2v1h-2zM10 1h1v1h-1zM13 1h1v1h-1zM1 2h1v1h-1zM14 2h1v1h-1zM0 3h1v1h-1zM15 3h1v1h-1zM0 4h1v1h-1zM15 4h1v1h-1zM1 5h1v1h-1zM14 5h1v1h-1zM0 6h1v1h-1zM15 6h1v1h-1zM0 7h1v1h-1zM15 7h1v1h-1zM1 8h1v1h-1zM14 8h1v1h-1zM0 9h1v1h-1zM15 9h1v1h-1zM1 10h1v1h-1zM14 10h1v1h-1zM2 11h2v1h-2zM12 11h2v1h-2zM4 12h2v1h-2zM10 12h2v1h-2zM6 13h1v1h-1zM9 13h1v1h-1z"/>
+                                <path class="kale-mid" d="M4 1h2v1h-2zM8 1h2v1h-2zM11 1h2v1h-2zM2 2h2v1h-2zM5 2h3v1h-3zM9 2h3v1h-3zM13 2h1v1h-1zM1 3h2v1h-2zM4 3h6v1h-6zM11 3h4v1h-4zM1 4h1v1h-1zM3 4h3v1h-3zM7 4h5v1h-5zM13 4h2v1h-2zM2 5h7v1h-7zM10 5h4v1h-4zM1 6h2v1h-2zM4 6h8v1h-8zM13 6h2v1h-2zM1 7h14v1h-14zM2 8h1v1h-1zM4 8h8v1h-8zM13 8h1v1h-1zM1 9h5v1h-5zM7 9h2v1h-2zM10 9h5v1h-5zM2 10h2v1h-2zM5 10h6v1h-6zM12 10h2v1h-2zM4 11h8v1h-8zM6 12h4v1h-4z"/>
+                                <path class="kale-light" d="M4 2h1v1h-1zM8 2h1v1h-1zM12 2h1v1h-1zM3 3h1v1h-1zM10 3h1v1h-1zM2 4h1v1h-1zM6 4h1v1h-1zM12 4h1v1h-1zM9 5h1v1h-1zM3 6h1v1h-1zM12 6h1v1h-1zM3 8h1v1h-1zM12 8h1v1h-1zM6 9h1v1h-1zM9 9h1v1h-1zM4 10h1v1h-1zM11 10h1v1h-1z"/>
+                                <g class="bit-eyes bit-eyes-idle"><rect x="5" y="6" width="1" height="2"/><rect x="10" y="6" width="1" height="2"/></g>
+                                <g class="bit-eyes bit-eyes-happy"><rect x="4" y="6" width="2" height="1"/><rect x="10" y="6" width="2" height="1"/></g>
+                                <g class="bit-eyes bit-eyes-worried"><rect x="6" y="6" width="1" height="2"/><rect x="9" y="6" width="1" height="2"/></g>
+                                <rect class="bit-mouth bit-mouth-idle" x="7" y="9" width="2" height="1"/>
+                                <rect class="bit-mouth bit-mouth-happy" x="6" y="9" width="4" height="1"/>
+                                <g class="bit-blush"><rect x="4" y="8" width="1" height="1"/><rect x="11" y="8" width="1" height="1"/></g>
+                                <rect class="bit-sweat" x="15" y="1" width="1" height="2"/>
+                            </svg>
+                        </button>
+                    </form>
                 </div>
                 <p class="visually-hidden" id="bitLive" role="status"></p>
             </div>
 
             <div class="status-bar">
-                <span class="status-cwd" id="cwdStatus"><span class="visually-hidden">Current directory: </span><span id="cwdPath">~</span></span>
-                <span class="status-challenge" id="statusChallenge">Chapter 1 · 0/10 complete</span>
-                <span class="status-keys" aria-hidden="true"><kbd>Tab</kbd> complete <kbd>↑</kbd><kbd>↓</kbd> history</span>
+                <span class="visually-hidden" id="cwdStatus">Current directory: <span id="cwdPath">~</span></span>
+                <p class="task-context" id="stepCount">Task 1/10, Adventure 1</p>
+                <p class="challenge" id="currentChallenge" aria-live="polite">List the contents of your home directory</p>
             </div>
         </section>
         </div>
 
         <section class="mission panel" id="mission" aria-labelledby="missionHeading">
-            <h2 class="visually-hidden" id="missionHeading">Current challenge</h2>
-            <p class="task-context" id="stepCount">Task 1/10, Adventure 1</p>
-            <div class="mission-task">
-                <p class="challenge" id="currentChallenge" aria-live="polite">List the contents of your home directory</p>
-            </div>
+            <h2 class="visually-hidden" id="missionHeading">Hints and chapter details</h2>
             <div class="mission-actions">
                 <details class="hint">
                     <summary>Hint</summary>
