@@ -385,7 +385,16 @@ a.tab:focus-visible { outline-offset: -2px; }
     overflow-wrap: anywhere;
 }
 .status-bar .task-context { margin:0 0 3px; color:var(--muted); font:400 12px/1.4 var(--font-mono); }
-.status-bar .challenge { padding:0; border:0; font:inherit; }
+.status-bar .challenge {
+    padding:0;
+    border:0;
+    font:400 12px/1.4 var(--font-mono);
+    white-space:nowrap;
+    overflow-wrap:normal;
+    overflow-x:auto;
+    overflow-y:hidden;
+    scrollbar-width:thin;
+}
 
 /* ---------- Bit, the sprite by the prompt ---------- */
 .sprite {

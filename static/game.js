@@ -286,6 +286,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function updateChallenge() {
+        challengeText.scrollLeft = 0;
         const block = $('learningBlock'), focus = $('learningFocus');
         const module = review ? null : view().currentChallenge().module;
         block.hidden = !module && !review;
