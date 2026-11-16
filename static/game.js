@@ -293,7 +293,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (review) {
             const t = review.tasks[review.i];
             chapterLabel.textContent = `Review · ${t.label} · Kale is napping`;
-            stepCount.textContent = `${review.i + 1} of ${review.tasks.length}`;
+            stepCount.textContent = `Review ${review.i + 1}/${review.tasks.length}, Adventure ${review.chapter + 1}`;
             progressBar.max = review.tasks.length;
             progressBar.value = review.i;
             progressBar.textContent = `${review.i} of ${review.tasks.length}`;
@@ -304,7 +304,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         const c = view().currentChallenge();
         chapterLabel.textContent = `Chapter ${c.chapterIndex + 1} of ${c.chapters} · ${c.chapter}`;
-        stepCount.textContent = c.done ? (realMode ? 'review next' : 'complete') : `${c.index + 1} of ${c.total}`;
+        stepCount.textContent = c.done ? `Adventure ${c.chapterIndex + 1} complete` : `Task ${c.index + 1}/${c.total}, Adventure ${c.chapterIndex + 1}`;
         progressBar.max = c.total;
         progressBar.value = c.index;
         progressBar.textContent = `${c.index} of ${c.total}`;

@@ -16,7 +16,7 @@ A browser game that teaches the command line, then uses it to teach how AI agent
 
 The agent sequence adapts the [Sandbox Series workshop progression](https://github.com/CUNY-AI-Lab/sandbox-series/blob/main/WORKSHOP.md): instructions and controlled comparisons, then sources, then skills and tools. Exercise completion checks commands and saved work, not whether generated answers are accurate. The comparison exercise asks players to record evidence and note scripted fallbacks. Local-model behavior in this game is simulated, not a downloaded inference runtime.
 
-Each adventure has two-to-four-step practice blocks. The challenge panel names the skill being added and the earlier skills it reuses. The 112 tasks form 33 blocks, with inspections before changes and readbacks after them. File work carries forward: later instructions extend the learner's earlier prompt, with a backup before revision.
+Each adventure has two-to-four-step practice blocks. The challenge panel shows the task number, adventure number, task, and hint. Chapter details holds the skill being added and the earlier skills it reuses; on phones it starts on a separate row below Hint. The 112 tasks form 33 blocks, with inspections before changes and readbacks after them. File work carries forward: later instructions extend the learner's earlier prompt, with a backup before revision.
 
 Version 2 and 3 saves migrate to version 4 by stable chapter and task identifiers, retaining files and progress. A player about to begin the old prompt baseline first gets the new copy-example step. Version 4 saves store those identifiers, so later task insertions do not shift a returning player to a different exercise. Each adventure can also be replayed from the sidebar.
 

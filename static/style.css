@@ -531,7 +531,6 @@ a.tab:focus-visible { outline-offset: -2px; }
     font-size: var(--fs-lead);
 }
 .mission-head h2 { font: inherit; }
-.step-count { margin-left: auto; color: var(--muted); font: 500 var(--fs-small)/1.4 var(--font-ui); }
 .mission-body {
     display: flex;
     flex-direction: column;
@@ -895,9 +894,9 @@ summary:hover { color: var(--green); }
 @media(min-width:960px) and (min-height:620px) { .terminal-canvas { min-height:0; } }
 
 /* Put the task first; chapter information is available without taking its place. */
-.mission-task { display:flex; align-items:flex-start; gap:14px; padding:16px 18px 10px; }
+.task-context { margin:0; padding:14px 18px 0; color:var(--muted); font:500 13px/1.4 var(--font-ui); }
+.mission-task { padding:8px 18px 10px; }
 .mission-task .challenge { flex:1; min-width:0; padding:0; border:0; overflow-wrap:anywhere; }
-.mission-task .step-count { flex:none; padding-top:3px; font-size:12px; }
 .mission-actions { display:flex; flex-wrap:wrap; gap:4px 16px; padding:0 18px 12px; }
 .mission-actions > details { min-width:0; }
 .mission-actions > details[open] { flex-basis:100%; }
@@ -939,9 +938,11 @@ summary:hover { color: var(--green); }
     .terminal .output { min-height:var(--output-min,48px); }
     .terminal.has-bubble .output { padding-bottom:10px; }
     .terminal.has-bubble .output { padding-top:10px; }
-    .mission-task { padding:12px 12px 4px; gap:12px; }
+    .task-context { padding:12px 12px 0; }
+    .mission-task { padding:8px 12px 4px; }
     .mission-task .challenge { font-size:16px; line-height:1.4; }
-    .mission-actions { padding:0 12px 8px; }
+    .mission-actions { display:block; padding:0 12px 8px; }
+    .mission-actions .chapter-details { margin-top:12px; }
     .mission-actions summary { min-height:36px; }
     .line-chapter { margin:8px 0 4px; padding:0; border:0; background:none; color:var(--muted); font-size:12px; }
     .chapter-heading { color:var(--muted); font-weight:400; }
@@ -964,11 +965,6 @@ summary:hover { color: var(--green); }
     body.is-typing .mission { max-height:calc(var(--visual-height) - 140px); overflow:auto; }
 }
 
-/* Short practice blocks make the next step's purpose visible without opening the chapter list. */
-.learning-block { margin: 14px 18px 5px; color: var(--text); font-size: var(--fs-small); overflow-wrap: anywhere; }
-.learning-focus { margin: 0 18px 4px; color: var(--muted); font-size: var(--fs-small); line-height: 1.45; overflow-wrap: anywhere; }
-@media (max-width: 959px) {
-    .learning-block { margin: 10px 12px 5px; }
-    .learning-focus { margin: 0 12px 4px; }
-    body.is-typing .learning-focus { display: none; }
-}
+/* Curriculum context belongs inside the chapter disclosure. */
+.learning-block { margin:0; color:var(--text); font-size:var(--fs-small); overflow-wrap:anywhere; }
+.learning-focus { margin:0; color:var(--muted); font-size:var(--fs-small); line-height:1.45; overflow-wrap:anywhere; }

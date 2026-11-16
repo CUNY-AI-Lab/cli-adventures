@@ -93,11 +93,9 @@
 
         <section class="mission panel" id="mission" aria-labelledby="missionHeading">
             <h2 class="visually-hidden" id="missionHeading">Current challenge</h2>
-            <p class="learning-block" id="learningBlock"></p>
-            <p class="learning-focus" id="learningFocus"></p>
+            <p class="task-context" id="stepCount">Task 1/10, Adventure 1</p>
             <div class="mission-task">
                 <p class="challenge" id="currentChallenge" aria-live="polite">List the contents of your home directory</p>
-                <span class="step-count" id="stepCount" aria-label="Current challenge">1 of 10</span>
             </div>
             <div class="mission-actions">
                 <details class="hint">
@@ -108,6 +106,8 @@
                     <summary>Chapter details</summary>
                     <div class="mission-body">
                         <p class="chapter-label" id="chapterLabel">Chapter 1 · The Stolen Treasure</p>
+                        <p class="learning-block" id="learningBlock"></p>
+                        <p class="learning-focus" id="learningFocus"></p>
                         <progress id="progressBar" max="10" value="0" aria-label="Challenges completed in this chapter">0 of 10</progress>
                     </div>
                 </details>
