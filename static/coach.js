@@ -252,7 +252,7 @@ const Coach = (() => {
                     env: name => io.env(name),
                     cwd: async () => (await io.cwd()).replace(`/review/chapter-${chapter + 1}`, '/review'),
                 });
-                return { concept: c.id, label: BY_ID[c.id].label, modes: task.modes,
+                return { concept: c.id, label: BY_ID[c.id].label, modes: task.modes, brief: task.brief,
                     text: task.text.replaceAll('~/review', root),
                     setup: io => task.setup(scoped(io)), check: io => task.check(scoped(io)) };
             });
@@ -276,42 +276,49 @@ const Coach = (() => {
     const TASKS = {
         navigate: {
             modes: ['sim', 'real'],
+            brief: 'Enter the review inbox',
             text: 'Change into ~/review/inbox. Reuse the home-directory shortcut from the adventure.',
             setup: io => io.mkdir('~/review/inbox'),
             check: async io => (await io.cwd()).endsWith('/review/inbox'),
         },
         read: {
             modes: ['sim', 'real'],
+            brief: 'Name a directory from the clue',
             text: 'Read ~/review/clue.txt. Use its code word as the name of a new directory inside ~/review.',
             setup: io => io.write('~/review/clue.txt', 'The code word is: lantern\n'),
             check: io => io.isDir('~/review/lantern'),
         },
         organize: {
             modes: ['sim', 'real'],
+            brief: 'Move review notes into keep',
             text: 'Create ~/review/keep and move ~/review/notes.txt into it. Reuse mkdir and mv.',
             setup: io => io.write('~/review/notes.txt', 'Keep this one.\n'),
             check: async io => await io.isFile('~/review/keep/notes.txt') && !(await io.isFile('~/review/notes.txt')),
         },
         permissions: {
             modes: ['sim', 'real'],
+            brief: 'Make the review key private',
             text: 'Make ~/review/secret.key readable and writable by you only (no one else).',
             setup: io => io.write('~/review/secret.key', 'not-a-real-key\n', 0o644),
             check: async io => (await io.mode('~/review/secret.key')) === '600',
         },
         environment: {
             modes: ['sim'],
+            brief: 'Save $PATH in path.txt',
             text: 'Save the value of $PATH in ~/review/path.txt. Combine echo with the file-writing operator.',
             setup: io => io.mkdir('~/review'),
             check: async io => ((await io.read('~/review/path.txt')) || '').trim() === await io.env('PATH'),
         },
         search: {
             modes: ['sim', 'real'],
+            brief: 'Find ERROR; name a directory',
             text: '~/review/log.txt has one ERROR line naming a user. Find it, then create a directory named after that user inside ~/review.',
             setup: io => io.write('~/review/log.txt', 'INFO backup done by sam\nINFO login by ana\nERROR disk full, reported by priya\nINFO logout by ana\n'),
             check: io => io.isDir('~/review/priya'),
         },
         redirect: {
             modes: ['sim', 'real'],
+            brief: 'Write all clear to status.txt',
             text: "Save the words all clear into a new file, ~/review/status.txt.",
             setup: io => io.mkdir('~/review'),
             check: async io => /all clear/i.test((await io.read('~/review/status.txt')) || ''),

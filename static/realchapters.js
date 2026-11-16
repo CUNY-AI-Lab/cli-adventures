@@ -102,8 +102,8 @@ echo '{"reward":"You have mastered basic CLI commands!","value":"$1,000,000","or
             const list = this.challenges();
             const c = list[this.step];
             const base = { chapterIndex: this.chapter, chapter: this.sim[this.chapter].title, chapters: this.sim.length, total: list.length, index: this.step };
-            if (!c) return { ...base, done: true, text: "Treasure recovered. Two short practice tasks come next, then Your Workbench.", hint: 'The next adventure reuses navigation and reading before introducing file copies.' };
-            return { ...base, id: c.id, text: c.text, hint: c.hint, module: CLIGame.moduleAt(this.chapter, this.step), done: false };
+            if (!c) return { ...base, done: true, brief: 'Treasure recovered', text: "Treasure recovered. Two short practice tasks come next, then Your Workbench.", hint: 'The next adventure reuses navigation and reading before introducing file copies.' };
+            return { ...base, id: c.id, brief: c.brief, text: c.text, hint: c.hint, module: CLIGame.moduleAt(this.chapter, this.step), done: false };
         }
 
         promptText() { return `${typeof Handle !== 'undefined' ? Handle.name : 'guest'}@cail:${RealTerminal.display(this.path)}$`; }

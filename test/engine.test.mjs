@@ -240,6 +240,8 @@ test('every task has a playable introduction and no exercise silently skips the 
     const g = new CLIGame();
     for (const c of CLIGame.CHAPTERS) for (const task of c.challenges) {
         assert.equal(g.currentChallenge().id, task.id, `${c.id}:${task.id}`);
+        assert.equal(g.currentChallenge().brief, task.brief, `${c.id}:${task.id} keeps its short action label`);
+        assert.ok(g.currentChallenge().text.startsWith(task.text), `${c.id}:${task.id} keeps its teaching context`);
         let completed = 0;
         for (const cmd of EXERCISES[`${c.id}:${task.id}`]) {
             const r = g.run(cmd);

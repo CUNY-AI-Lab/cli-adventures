@@ -391,9 +391,6 @@ a.tab:focus-visible { outline-offset: -2px; }
     font:400 12px/1.4 var(--font-mono);
     white-space:nowrap;
     overflow-wrap:normal;
-    overflow-x:auto;
-    overflow-y:hidden;
-    scrollbar-width:thin;
 }
 
 /* ---------- Bit, the sprite by the prompt ---------- */
@@ -902,6 +899,7 @@ summary:hover { color: var(--green); }
 .mission-actions .hint summary { padding:0; }
 .mission-actions .hint p { padding:2px 0 8px; overflow-wrap:anywhere; }
 .chapter-details .mission-body { padding:4px 0 8px; }
+.task-detail { font-size:var(--fs-small); overflow-wrap:anywhere; }
 #commandInput { resize:none; overflow-y:auto; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.5; max-height:160px; }
 .run-command { min-height:29px; padding:2px 8px; border:1px solid var(--line-strong); border-radius:4px; background:transparent; color:var(--text); font:400 12px var(--font-mono); cursor:pointer; }
 .run-command:hover { background:var(--chrome); }

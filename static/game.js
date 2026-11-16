@@ -50,6 +50,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const progressBar = $('progressBar');
     const chapterLabel = $('chapterLabel');
     const challengeText = $('currentChallenge');
+    const taskDetail = $('taskDetail');
     const hintText = $('challengeHint');
     const lessonList = $('lessonList');
     const skillList = $('skillList');
@@ -286,7 +287,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function updateChallenge() {
-        challengeText.scrollLeft = 0;
         const block = $('learningBlock'), focus = $('learningFocus');
         const module = review ? null : view().currentChallenge().module;
         block.hidden = !module && !review;
@@ -300,7 +300,8 @@ document.addEventListener('DOMContentLoaded', () => {
             progressBar.max = review.tasks.length;
             progressBar.value = review.i;
             progressBar.textContent = `${review.i} of ${review.tasks.length}`;
-            challengeText.textContent = t.text;
+            challengeText.textContent = t.brief;
+            taskDetail.replaceChildren(renderQuoted(t.text));
             hintText.textContent = "Use the commands you just practised. The Commands menu is still available. Type skip to continue.";
             return;
         }
@@ -310,7 +311,8 @@ document.addEventListener('DOMContentLoaded', () => {
         progressBar.max = c.total;
         progressBar.value = c.index;
         progressBar.textContent = `${c.index} of ${c.total}`;
-        challengeText.textContent = c.text;
+        challengeText.textContent = c.brief;
+        taskDetail.replaceChildren(renderQuoted(c.text));
         hintText.replaceChildren(renderQuoted(c.hint || ''));
     }
 
@@ -344,7 +346,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const item = element('li', `is-${ch.state}`);
             if (ch.state === 'current') item.setAttribute('aria-current', 'step');
             const label = element('span');
-            label.append(renderQuoted(ch.text));
+            label.append(ch.brief);
             if (ch.state !== 'todo') label.append(element('span', 'visually-hidden', ch.state === 'done' ? ' (completed)' : ' (current)'));
             item.append(label);
             return item;
@@ -449,7 +451,7 @@ document.addEventListener('DOMContentLoaded', () => {
         for (const t of tasks) await t.setup(io);
         review = { tasks, i: 0, io, then, chapter };
         bit.setAsleep(true);
-        // The task itself is in the challenge panel; the terminal only says what is happening
+        // The task stays in the footer, with its full instructions in Task details.
         print(`Practice check · ${tasks.length === 1 ? 'one familiar task' : `${tasks.length} familiar tasks`}. Type skip to continue without it.`, 'is-review');
         refresh();
         scrollToEnd();
