@@ -103,7 +103,7 @@ test('review tasks check end state through the shared file interface', async () 
     const files = new Map();
     const io = {
         mkdir: () => {}, write: (p, t, mode) => files.set(p, { t, mode: (mode || 0o644).toString(8) }),
-        isFile: p => files.has(p), read: p => files.get(p)?.t ?? null, mode: p => files.get(p)?.mode ?? '',
+        isFile: p => files.has(p), isDir: p => files.has(p), read: p => files.get(p)?.t ?? null, mode: p => files.get(p)?.mode ?? '',
         env: () => '', cwd: () => '/home/guest',
     };
     const { read, permissions, redirect, navigate } = Coach.TASKS;
@@ -161,4 +161,31 @@ test('a redundant relative directory is diagnosed without claiming files exist',
     assert.match(advice,/another downloads inside/);
     assert.doesNotMatch(advice,/mkdir/);
     assert.equal(Coach.failureAdvice({command:'echo okay',output:'okay',cwd:'~'}),'');
+});
+
+
+test('review checks reuse taught commands and have chapter-specific absolute-home paths', async () => {
+    const CoachTasks = Coach.create();
+    const review = CoachTasks.pickReview(0, 'real', 10);
+    assert.ok(review.every(t => t.text.includes('~/review/chapter-1/')));
+    assert.ok(review.every(t => !/empty file|copy|export/.test(t.text)), 'first review introduces no new operation');
+    const paths = new Set();
+    const io = { mkdir: p => paths.add(p), write: p => paths.add(p), isDir: p => paths.has(p), isFile: p => paths.has(p), read: () => '', mode: () => '', env: () => '', cwd: () => '/home/guest' };
+    const a = review.find(t => t.concept === 'read');
+    const b = CoachTasks.pickReview(1, 'sim', 10).find(t => t.concept === 'read');
+    await a.setup(io); paths.add('~/review/chapter-1/lantern');
+    assert.equal(await a.check(io), true);
+    assert.equal(await b.check(io), false, 'previous review cannot satisfy a later task');
+});
+
+
+test('a recently passed solid skill gets a gap, while a weak one remains eligible', () => {
+    const saved = { v: 1, skills: Object.fromEntries(Coach.CONCEPTS.map(c => [c.id, 0.99])), log: [], reviews: [{ chapter: 3, concept: 'permissions', passed: true }] };
+    saved.skills.permissions = 0.8;
+    const spaced = Coach.create(JSON.stringify(saved)).pickReview(4, 'sim');
+    assert.ok(!spaced.some(t => t.concept === 'permissions'));
+    saved.skills.permissions = 0.4;
+    assert.ok(Coach.create(JSON.stringify(saved)).pickReview(4, 'sim').some(t => t.concept === 'permissions'));
+    saved.skills.permissions = 0.8;
+    assert.ok(Coach.create(JSON.stringify(saved)).pickReview(5, 'sim').some(t => t.concept === 'permissions'));
 });

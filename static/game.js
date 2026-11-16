@@ -284,6 +284,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function updateChallenge() {
+        const block = $('learningBlock'), focus = $('learningFocus');
+        const module = review ? null : view().currentChallenge().module;
+        block.hidden = !module && !review;
+        focus.hidden = !module && !review;
+        block.textContent = review ? 'Put familiar skills together' : module ? `${module.title} · block ${module.index + 1}/${module.total} · step ${module.step + 1}/${module.count}` : '';
+        focus.textContent = review ? 'Use what you just practised. Type skip to continue if you need a break.' : module ? `Build on · ${module.reuse}. Learn · ${module.newSkill}.` : '';
         if (review) {
             const t = review.tasks[review.i];
             chapterLabel.textContent = `Review · ${t.label} · Kale is napping`;
@@ -292,13 +298,13 @@ document.addEventListener('DOMContentLoaded', () => {
             progressBar.value = review.i;
             progressBar.textContent = `${review.i} of ${review.tasks.length}`;
             challengeText.textContent = t.text;
-            hintText.textContent = "No hints in the review: it shows what stuck. Type skip to skip it.";
+            hintText.textContent = "Use the commands you just practised. The Commands menu is still available. Type skip to continue.";
             statusChallenge.textContent = `Review ${review.i + 1}/${review.tasks.length}`;
             return;
         }
         const c = view().currentChallenge();
         chapterLabel.textContent = `Chapter ${c.chapterIndex + 1} of ${c.chapters} · ${c.chapter}`;
-        stepCount.textContent = c.done ? 'all done' : `${c.index + 1} of ${c.total}`;
+        stepCount.textContent = c.done ? (realMode ? 'review next' : 'complete') : `${c.index + 1} of ${c.total}`;
         progressBar.max = c.total;
         progressBar.value = c.index;
         progressBar.textContent = `${c.index} of ${c.total}`;
@@ -412,6 +418,7 @@ document.addEventListener('DOMContentLoaded', () => {
             mkdir: p => { if (!game.isDir(p)) game.put(p, dir(), true); },
             write: (p, text, mode) => { game.put(p, file(text, mode ? { mode } : {}), true); },
             isFile: p => game.isFile(p),
+            isDir: p => game.isDir(p),
             read: p => game.read(p),
             mode: p => { const n = game.get(p); return n ? (n.mode & 0o777).toString(8) : ''; },
             env: name => game.s.env[name] || '',
@@ -426,9 +433,10 @@ document.addEventListener('DOMContentLoaded', () => {
             mkdir: p => b.script(`mkdir -p ${at(p)}`),
             write: (p, text, mode) => b.script(`mkdir -p "$(dirname ${at(p)})" && printf %s ${RealTerminal.toBase64(text)} | base64 -d > ${at(p)}${mode ? ` && chmod ${mode.toString(8)} ${at(p)}` : ''}`),
             isFile: p => b.probe(`test -f ${at(p)}`),
+            isDir: p => b.probe(`test -d ${at(p)}`),
             read: async p => (await b.script(`cat ${at(p)} 2>/dev/null`)).stdout,
             mode: async p => (await b.script(`stat -c %a ${at(p)} 2>/dev/null`)).stdout.trim(),
-            env: async () => '',
+            env: async name => name === 'PATH' ? (await b.script('printf %s "$PATH"')).stdout : '',
             cwd: () => real.cwd(),
         };
     }
@@ -441,7 +449,7 @@ document.addEventListener('DOMContentLoaded', () => {
         review = { tasks, i: 0, io, then, chapter };
         bit.setAsleep(true);
         // The task itself is in the challenge panel; the terminal only says what is happening
-        print(`Review: ${tasks.length === 1 ? 'one quick task' : `${tasks.length} quick tasks`}, no hints. Type skip to skip.`, 'is-review');
+        print(`Practice check · ${tasks.length === 1 ? 'one familiar task' : `${tasks.length} familiar tasks`}. Type skip to continue without it.`, 'is-review');
         refresh();
         scrollToEnd();
     }
@@ -604,14 +612,14 @@ document.addEventListener('DOMContentLoaded', () => {
         observe(before, command, r.code === 0, r.completed.length > 0);
         if (chapterComplete) {
             print(`★ Chapter complete: ${chapterComplete.title}`, 'is-chapter-done');
-            setTimeout(() => startReview(0, handOff), 2500);
         }
         bit.react({
             completed: r.completed, chapterComplete, gameComplete: false, prompt: null,
             error: r.code === 0 ? null : { cmd: command.trim().split(/\s+/)[0], code: 'real', message: r.stderr },
             output: r.stdout + r.stderr, events: [{ meta: {} }],
         }, command);
-        if (review) await checkReview();
+        if (chapterComplete) await startReview(0, handOff);
+        else if (review) await checkReview();
         refresh();
         scrollToEnd();
     }
@@ -626,7 +634,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const before = context();
         echo(command);
         const progressBefore = game.currentChallenge();
-        const r = game.run(command);
+        const r = game.run(command, { advance: !review });
         observe(before, command, !r.error, r.completed.length > 0);
         if (r.clear) output.replaceChildren();
         if (r.output) print(r.output);
@@ -634,21 +642,21 @@ document.addEventListener('DOMContentLoaded', () => {
         if (r.chapterComplete) print(`★ Chapter complete: ${r.chapterComplete.title}`, 'is-chapter-done');
         if (r.gameComplete) print('★ ★ ★  Every adventure complete', 'is-chapter-done');
         // A finished chapter ends with the review; the next chapter's intro waits for it
-        if (r.chapterComplete) {
-            const started = r.chapterStarted;
-            setTimeout(() => startReview(r.chapterComplete.index, () => { if (started) chapterIntro(started); }), 1500);
-        } else if (r.chapterStarted) chapterIntro(r.chapterStarted);
+        if (!r.chapterComplete && r.chapterStarted) chapterIntro(r.chapterStarted);
         for (const effect of r.effects) if (effect.type === 'llm') runAgent(effect);
         bit.react(r, command);
-        if (review) await checkReview();
+        if (r.chapterComplete) await startReview(r.chapterComplete.index, () => { if (r.chapterStarted) chapterIntro(r.chapterStarted); });
+        else if (review) await checkReview();
         refresh();
         save();
         scrollToEnd();
     }
 
     form.querySelector('.run-command').addEventListener('pointerdown', e => e.preventDefault());
-    form.addEventListener('submit', (e) => {
+    let runningCommand = false;
+    form.addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (runningCommand) return;
         const command = input.value.trim();
         input.value = ''; fitCommand();
         if (!command) return;
@@ -663,7 +671,9 @@ document.addEventListener('DOMContentLoaded', () => {
             commandHistory.push(command);
             historyIndex = commandHistory.length;
         }
-        run(command);
+        runningCommand = true;
+        try { await run(command); }
+        finally { runningCommand = false; }
     });
 
     // Complete the word before the caret. Returns true when Tab was used up;
@@ -829,7 +839,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // finished Chapter 1 would otherwise be lost if the tab closed here.
         leaveReal();
         save();
-        print('Continue in the simulated terminal. Practise editing files and inspecting programs before meeting the agent.', 'is-note');
+        print('Treasure recovered. Your next workspace is ~/practice. Navigation and reading work the same way in this simulated terminal; next you will learn to copy files.', 'is-note');
         chapterIntro(started);
         refresh();
         scrollToEnd();

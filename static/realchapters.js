@@ -9,7 +9,7 @@ const RealChapters = (() => {
 
     const TREASURE_SETUP = `set -e
 cd "$HOME"
-rm -rf documents downloads projects notes.txt mission.txt .cliadv/state
+rm -rf documents downloads projects review notes.txt mission.txt .cliadv/state
 mkdir -p documents downloads projects/hidden_vault
 cat > notes.txt <<'TXT'
 Welcome to CLI Adventures!
@@ -91,7 +91,7 @@ echo '{"reward":"You have mastered basic CLI commands!","value":"$1,000,000","or
             const completed = [];
             const list = this.challenges();
             const checks = CHAPTERS[this.chapter].checks;
-            while (this.step < list.length && await checks[list[this.step].id](ctx)) {
+            if (this.step < list.length && ctx.code === 0 && await checks[list[this.step].id](ctx)) {
                 completed.push({ text: list[this.step].done });
                 this.step++;
             }
@@ -102,8 +102,8 @@ echo '{"reward":"You have mastered basic CLI commands!","value":"$1,000,000","or
             const list = this.challenges();
             const c = list[this.step];
             const base = { chapterIndex: this.chapter, chapter: this.sim[this.chapter].title, chapters: this.sim.length, total: list.length, index: this.step };
-            if (!c) return { ...base, done: true, text: "That’s every Linux challenge so far. Keep exploring.", hint: "Try 'uname -a', 'ps', or write a script with echo and >." };
-            return { ...base, id: c.id, text: c.text, hint: c.hint, done: false };
+            if (!c) return { ...base, done: true, text: "Treasure recovered. Two short practice tasks come next, then Your Workbench.", hint: 'The next adventure reuses navigation and reading before introducing file copies.' };
+            return { ...base, id: c.id, text: c.text, hint: c.hint, module: CLIGame.moduleAt(this.chapter, this.step), done: false };
         }
 
         promptText() { return `${typeof Handle !== 'undefined' ? Handle.name : 'guest'}@cail:${RealTerminal.display(this.path)}$`; }

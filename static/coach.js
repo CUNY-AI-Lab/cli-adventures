@@ -4,7 +4,7 @@
 //   is capped by the player's errors, time and skill, never by what they type to Kale.
 //   A click at the cap gets a pointer to the page instead (the menus, Tab, the path).
 // - The review: when a chapter ends, Kale naps and the player does two short tasks alone,
-//   chosen from their weakest concepts so far, earliest-taught first. Results feed skills.
+//   chosen from their weakest concepts, spacing out recently passed skills. Results feed skills.
 const Coach = (() => {
     'use strict';
 
@@ -232,17 +232,30 @@ const Coach = (() => {
             return { shown, used, worked };
         }
 
-        // Up to `count` review tasks for a finished chapter: the weakest concepts taught so far
-        // that have a task in this mode, then put back in teaching order
+        // Give solid skills a chapter's gap after a passed review. Struggling skills
+        // stay eligible immediately; within each group, practise the weakest first.
         function pickReview(chapter, mode, count = 2) {
             const order = id => CONCEPTS.findIndex(c => c.id === id);
             const candidates = CONCEPTS
                 .filter(c => c.chapter <= chapter && TASKS[c.id] && TASKS[c.id].modes.includes(mode))
-                .map(c => ({ id: c.id, p: skill(c.id) }))
-                .sort((a, b) => a.p - b.p || order(a.id) - order(b.id))
+                .map(c => ({ id: c.id, p: skill(c.id), recent: skill(c.id) >= 0.75 && s.reviews.some(r => r.chapter === chapter - 1 && r.concept === c.id && r.passed) }))
+                .sort((a, b) => Number(a.recent) - Number(b.recent) || a.p - b.p || order(a.id) - order(b.id))
                 .slice(0, count)
                 .sort((a, b) => order(a.id) - order(b.id));
-            return candidates.map(c => ({ concept: c.id, label: BY_ID[c.id].label, ...TASKS[c.id] }));
+            return candidates.map(c => {
+                const task = TASKS[c.id];
+                const root = `~/review/chapter-${chapter + 1}`;
+                // Each chapter has fresh practice materials so an earlier answer cannot
+                // silently complete a later review. Paths remain explicit from any cwd.
+                const scoped = io => ({
+                    ...Object.fromEntries(['mkdir', 'write', 'isFile', 'isDir', 'read', 'mode'].map(key => [key, (path, ...args) => io[key](path.replace('~/review', root), ...args)])),
+                    env: name => io.env(name),
+                    cwd: async () => (await io.cwd()).replace(`/review/chapter-${chapter + 1}`, '/review'),
+                });
+                return { concept: c.id, label: BY_ID[c.id].label, modes: task.modes,
+                    text: task.text.replaceAll('~/review', root),
+                    setup: io => task.setup(scoped(io)), check: io => task.check(scoped(io)) };
+            });
         }
 
         function recordReview(concept, passed, chapter) {
@@ -263,43 +276,43 @@ const Coach = (() => {
     const TASKS = {
         navigate: {
             modes: ['sim', 'real'],
-            text: 'Change into the directory review/inbox, inside your home directory.',
+            text: 'Change into ~/review/inbox. Reuse the home-directory shortcut from the adventure.',
             setup: io => io.mkdir('~/review/inbox'),
             check: async io => (await io.cwd()).endsWith('/review/inbox'),
         },
         read: {
             modes: ['sim', 'real'],
-            text: 'Read review/clue.txt. It names a code word: make an empty file with that name inside review.',
+            text: 'Read ~/review/clue.txt. Use its code word as the name of a new directory inside ~/review.',
             setup: io => io.write('~/review/clue.txt', 'The code word is: lantern\n'),
-            check: io => io.isFile('~/review/lantern'),
+            check: io => io.isDir('~/review/lantern'),
         },
         organize: {
             modes: ['sim', 'real'],
-            text: 'Create a directory review/keep and copy review/notes.txt into it.',
+            text: 'Create ~/review/keep and move ~/review/notes.txt into it. Reuse mkdir and mv.',
             setup: io => io.write('~/review/notes.txt', 'Keep this one.\n'),
-            check: io => io.isFile('~/review/keep/notes.txt'),
+            check: async io => await io.isFile('~/review/keep/notes.txt') && !(await io.isFile('~/review/notes.txt')),
         },
         permissions: {
             modes: ['sim', 'real'],
-            text: 'Make review/secret.key readable and writable by you only (no one else).',
+            text: 'Make ~/review/secret.key readable and writable by you only (no one else).',
             setup: io => io.write('~/review/secret.key', 'not-a-real-key\n', 0o644),
             check: async io => (await io.mode('~/review/secret.key')) === '600',
         },
         environment: {
             modes: ['sim'],
-            text: 'Set and export a variable named PLAYER, with any value you like.',
-            setup: () => {},
-            check: async io => !!(await io.env('PLAYER')),
+            text: 'Save the value of $PATH in ~/review/path.txt. Combine echo with the file-writing operator.',
+            setup: io => io.mkdir('~/review'),
+            check: async io => ((await io.read('~/review/path.txt')) || '').trim() === await io.env('PATH'),
         },
         search: {
             modes: ['sim', 'real'],
-            text: 'review/log.txt has one ERROR line, and it names a user. Make an empty file named after that user inside review.',
+            text: '~/review/log.txt has one ERROR line naming a user. Find it, then create a directory named after that user inside ~/review.',
             setup: io => io.write('~/review/log.txt', 'INFO backup done by sam\nINFO login by ana\nERROR disk full, reported by priya\nINFO logout by ana\n'),
-            check: io => io.isFile('~/review/priya'),
+            check: io => io.isDir('~/review/priya'),
         },
         redirect: {
             modes: ['sim', 'real'],
-            text: "Save the words all clear into a new file, review/status.txt.",
+            text: "Save the words all clear into a new file, ~/review/status.txt.",
             setup: io => io.mkdir('~/review'),
             check: async io => /all clear/i.test((await io.read('~/review/status.txt')) || ''),
         },

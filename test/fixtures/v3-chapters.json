@@ -1,0 +1,131 @@
+[
+  {
+    "id": "treasure",
+    "steps": [
+      "ls",
+      "cd",
+      "cat",
+      "pwd",
+      "cd_parent",
+      "mission_brief",
+      "find_treasure",
+      "unzip_archive",
+      "create_relics",
+      "mission_complete"
+    ]
+  },
+  {
+    "id": "workbench",
+    "steps": [
+      "read",
+      "copy",
+      "search",
+      "append",
+      "verify",
+      "write",
+      "pipe"
+    ]
+  },
+  {
+    "id": "environment",
+    "steps": [
+      "guide",
+      "help",
+      "inspect",
+      "protect",
+      "verify",
+      "path",
+      "which",
+      "disk",
+      "processes"
+    ]
+  },
+  {
+    "id": "agent",
+    "steps": [
+      "inbox",
+      "dotfiles",
+      "which",
+      "search",
+      "info",
+      "install",
+      "help",
+      "chmod",
+      "login",
+      "config",
+      "hello"
+    ]
+  },
+  {
+    "id": "prompting",
+    "steps": [
+      "example",
+      "baseline",
+      "write",
+      "readback",
+      "repeat",
+      "reflect"
+    ]
+  },
+  {
+    "id": "knowledge",
+    "steps": [
+      "inbox",
+      "grep",
+      "mkdir",
+      "copy",
+      "private",
+      "wc",
+      "index",
+      "ask",
+      "unknown"
+    ]
+  },
+  {
+    "id": "local",
+    "steps": [
+      "inbox",
+      "config",
+      "list",
+      "search",
+      "df",
+      "pull",
+      "switch",
+      "ask",
+      "ps"
+    ]
+  },
+  {
+    "id": "orders",
+    "steps": [
+      "inbox",
+      "tools",
+      "tools_file",
+      "prompt",
+      "append",
+      "check_prompt",
+      "skill_dir",
+      "skill",
+      "read_skill",
+      "manual",
+      "enable",
+      "decline",
+      "scan"
+    ]
+  },
+  {
+    "id": "malware",
+    "steps": [
+      "ps",
+      "ls",
+      "file",
+      "scan",
+      "kill",
+      "rm",
+      "cron",
+      "cron_rm",
+      "cache",
+      "rotate"
+    ]
+  }
+]

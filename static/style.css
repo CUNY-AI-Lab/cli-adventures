@@ -963,3 +963,12 @@ summary:hover { color: var(--green); }
     body.is-typing .output { min-height:var(--output-min,48px); }
     body.is-typing .mission { max-height:calc(var(--visual-height) - 140px); overflow:auto; }
 }
+
+/* Short practice blocks make the next step's purpose visible without opening the chapter list. */
+.learning-block { margin: 14px 18px 5px; color: var(--text); font-size: var(--fs-small); overflow-wrap: anywhere; }
+.learning-focus { margin: 0 18px 4px; color: var(--muted); font-size: var(--fs-small); line-height: 1.45; overflow-wrap: anywhere; }
+@media (max-width: 959px) {
+    .learning-block { margin: 10px 12px 5px; }
+    .learning-focus { margin: 0 12px 4px; }
+    body.is-typing .learning-focus { display: none; }
+}

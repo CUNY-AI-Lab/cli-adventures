@@ -11,12 +11,14 @@ A browser game that teaches the command line, then uses it to teach how AI agent
 5. **Shape the Request** — read sample instructions, try a baseline, draft standing instructions, repeat the same request with the same model, and record observations.
 6. **Memory Palace** — curate sources, exclude private material, test retrieval, and examine a question the sources cannot answer.
 7. **Bring It Home** — inspect model sizes and disk space, select a simulated local model, and inspect its process.
-8. **Standing Orders** — read a skill, perform an inspection manually, enable a tool, decline a request, then approve and compare.
+8. **Standing Orders** — back up and extend earlier instructions, inspect one file and then a collection, describe that procedure as a skill, enable a tool, decline a request, then approve and compare.
 9. **Ghost in the Downloads** — apply those skills to a malicious file, an injected instruction, and a persistent process.
 
 The agent sequence adapts the [Sandbox Series workshop progression](https://github.com/CUNY-AI-Lab/sandbox-series/blob/main/WORKSHOP.md): instructions and controlled comparisons, then sources, then skills and tools. Exercise completion checks commands and saved work, not whether generated answers are accurate. The comparison exercise asks players to record evidence and note scripted fallbacks. Local-model behavior in this game is simulated, not a downloaded inference runtime.
 
-Version 2 saves migrate by chapter and challenge identifiers to version 3, retaining files and progress. Returning players keep their current task and can replay the new preparation chapters from the sidebar.
+Each adventure has two-to-four-step practice blocks. The challenge panel names the skill being added and the earlier skills it reuses. The 112 tasks form 33 blocks, with inspections before changes and readbacks after them. File work carries forward: later instructions extend the learner's earlier prompt, with a backup before revision.
+
+Version 2 and 3 saves migrate to version 4 by stable chapter and task identifiers, retaining files and progress. A player about to begin the old prompt baseline first gets the new copy-example step. Version 4 saves store those identifiers, so later task insertions do not shift a returning player to a different exercise. Each adventure can also be replayed from the sidebar.
 
 Chapters unlock in order and can be replayed from the sidebar. Progress is saved in the browser, and on the player's CUNY account after CUNY Login (see Saved progress).
 
@@ -43,7 +45,7 @@ The browser save is the working copy; the game never waits on the network. On th
 
 - **Skills.** Every command counts as evidence for the concepts it uses (moving around, reading, organizing, archives, permissions, variables, processes, searching, output, scripts), in the order the chapters teach them. A success raises a concept's estimate and a failure lowers it; a success right after a big hint counts for less. The sidebar shows them under **Your skills**.
 - **The hint ladder.** Clicking Kale climbs one step at a time: the goal, then the idea, then a question, then which command, then the exact command. How high Kale may go is capped by errors on this challenge, time stuck and skill with its concept, never by what the player types. When a hint is taken up and works, the next one starts lower. When Kale's lines come from the model, it only gets the words for the allowed step, the exact command only at the top step, and any reply that names the command too early is replaced with the scripted line. Each hint is logged with whether the next command used it and whether it worked.
-- **The review.** When a chapter ends, Kale takes a nap and the player does two short tasks alone, with no hints: the weakest concepts taught so far, earliest first. Tasks set up their own files under `~/review` and check the end state, so any correct command counts, on the simulator or the real Linux. Results move skills more than a single command does. `skip` skips it.
+- **The review.** When a chapter ends, Kale takes a nap for two tasks using commands already taught. The Commands reference remains available. Reviews favour weaker skills and give recently passed, solid skills a chapter's gap. Each review gets fresh materials under `~/review/chapter-N`, with explicit paths that work from any directory; earlier answers cannot satisfy a later review. Reviews check end states, and their commands cannot advance the next adventure. Results move skills more than a single command does. `skip` continues to the next adventure.
 
 ## Real Linux (beta)
 
@@ -51,7 +53,7 @@ Chapter 1 plays on a real Linux by default: Linux 6.12 with bash, booted inside 
 
 ## Features
 
-- Terminal simulator inside a browser-window frame whose address bar follows your current directory
+- Terminal window with a plain title bar that follows your current directory
 - A small shell: paths with `~` and `..`, hidden dotfiles, permissions, `*` globs, pipes (`|`), `>` and `>>`, `&&`, `$VARIABLES`, and scripts
 - Beginner-friendly errors with a tip under each one
 - Command history (↑/↓), Tab completion for commands, sub-commands and paths, and Ctrl+L to clear
