@@ -52,7 +52,7 @@ const BitSprite = (() => {
     const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const pick = list => list[Math.floor(Math.random() * list.length)];
 
-    function create({ root, button, bubble, text, live, name, closeButton, canvas, ask, ladder, context, onLayout }) {
+    function create({ root, button, bubble, text, live, name, closeButton, canvas, ask, ladder, context }) {
         let enabled = true;
         let asleep = false;
         let hideTimer = null;
@@ -79,19 +79,9 @@ const BitSprite = (() => {
             root.classList.add(name);
         }
 
-        // Room under the output while a bubble shows, so it never covers the latest lines
-        function layout() {
-            const terminal = root.parentElement;
-            terminal.classList.toggle('has-bubble', !bubble.hidden);
-            if (!bubble.hidden) terminal.style.setProperty('--bubble-space', `${bubble.offsetHeight + 16}px`);
-            root.dispatchEvent(new Event('cli:help-layout',{bubbles:true}));
-            if (onLayout) onLayout();
-        }
-
         function hide() {
             bubble.hidden = true;
             clearTimeout(hideTimer);
-            layout();
         }
 
         function scheduleHide(ms) {
@@ -131,7 +121,6 @@ const BitSprite = (() => {
             render(message);
             live.textContent = `Kale says: ${message.replace(QUOTED, '$1')}`;
             bubble.hidden = false;
-            layout();
             setMood(mood, Math.min(hold, 4000));
             scheduleHide(hold);
         }
@@ -149,7 +138,6 @@ const BitSprite = (() => {
             setSource(false);
             text.textContent = 'Kale is thinking…';
             bubble.hidden = false;
-            layout();
             clearTimeout(hideTimer);
             const reply = await ask(payload, controller ? controller.signal : undefined);
             if (asking === controller) asking = null;
@@ -314,8 +302,17 @@ const BitSprite = (() => {
             animate('is-jumping');
             hint();
         });
-        closeButton.addEventListener('click', hide);
-        bubble.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
+        function dismiss() {
+            hide();
+            button.focus({ preventScroll: true });
+        }
+        closeButton.addEventListener('click', dismiss);
+        bubble.addEventListener('keydown', e => {
+            if (e.key === 'Escape') {
+                e.stopPropagation();
+                dismiss();
+            }
+        });
 
         return {
             say, react, hint, confetti, activity, hide,

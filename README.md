@@ -1,6 +1,6 @@
-# CLI Adventures [BETA]
+# CLI Adventures
 
-A browser game that teaches the command line, then uses it to teach how AI agents work. Chapter 1 runs on a real Linux inside the browser; the later chapters use a simulated terminal, so nothing can break. This is currently in beta - please submit a pull request if you find any bugs or have suggestions for improvements.
+A browser game that teaches the command line, then uses it to teach how AI agents work. Chapter 1 runs on a real Linux inside the browser; the later chapters use a simulated terminal, so nothing can break. Please submit a pull request if you find a bug or have a suggestion.
 
 ## Chapters
 
@@ -24,7 +24,7 @@ Chapters unlock in order and can be replayed from the sidebar. Progress is saved
 
 ## Kale, the sprite
 
-Kale sits next to the prompt. It jumps when you complete a challenge, looks worried and explains when a command fails, gives a hint (then a bigger one) when clicked, and throws confetti when a chapter or the whole game is done. It can be switched off in the sidebar, and it stays still when the system asks for reduced motion.
+Kale sits beside the current task. It jumps when you complete a challenge, looks worried and explains when a command fails, gives a hint (then a bigger one) when clicked, and throws confetti when a chapter or the whole game is done. It can be switched off in the sidebar, and it stays still when the system asks for reduced motion.
 
 When the Worker has a gateway key, Kale's lines and the in-game agent's cloud answers come from a fast language model (DeepSeek V4.1 Flash through the CUNY AI Lab gateway). Otherwise both use scripted lines. Challenges never depend on what the model says, so the game plays the same either way. The local model in Chapter 7 is simulated and never makes a network call, which matches what the game tells players.
 
@@ -47,23 +47,23 @@ The browser save is the working copy; the game never waits on the network. On th
 - **The hint ladder.** Clicking Kale climbs one step at a time: the goal, then the idea, then a question, then which command, then the exact command. How high Kale may go is capped by errors on this challenge, time stuck and skill with its concept, never by what the player types. When a hint is taken up and works, the next one starts lower. When Kale's lines come from the model, it only gets the words for the allowed step, the exact command only at the top step, and any reply that names the command too early is replaced with the scripted line. Each hint is logged with whether the next command used it and whether it worked.
 - **The review.** When a chapter ends, Kale takes a nap for two tasks using commands already taught. The Commands reference remains available. Reviews favour weaker skills and give recently passed, solid skills a chapter's gap. Each review gets fresh materials under `~/review/chapter-N`, with explicit paths that work from any directory; earlier answers cannot satisfy a later review. Reviews check end states, and their commands cannot advance the next adventure. Results move skills more than a single command does. `skip` continues to the next adventure.
 
-## Real Linux (beta)
+## Real Linux
 
-Chapter 1 plays on a real Linux by default: Linux 6.12 with bash, booted inside the tab by the [v86](https://github.com/copy/v86) emulator. Nothing runs on a server. The first visit downloads about 11 MB and takes a few seconds; after that, every command, error and output is the real thing, and challenges are checked against the real files. When Chapter 1 is done, Chapter 2 picks up in the simulator, which plays the AI agent and its tools. The **Real Linux** button in the window's tab bar switches between the two, and the game remembers a player who chose the simulator. Players whose browser asks to save data, or who are already past Chapter 1, start in the simulator. How the image is built, and its licenses, are in [`vm/README.md`](vm/README.md).
+Chapter 1 plays on a real Linux by default: Linux 6.12 with bash, booted inside the tab by the [v86](https://github.com/copy/v86) emulator. Nothing runs on a server. The first visit downloads about 11 MB and takes a few seconds; after that, every command, error and output is the real thing, and challenges are checked against the real files. When Chapter 1 is done, Chapter 2 picks up in the simulator, which plays the AI agent and its tools. The mode button in the terminal title bar reads **Linux · Bash** or **Simulator**. Select it to switch. The game remembers a player who chooses the simulator. Players whose browser asks to save data, or who are already past Chapter 1, start in the simulator. How the image is built, and its licenses, are in [`vm/README.md`](vm/README.md).
 
 ## Features
 
-- Terminal window with a plain title bar that follows your current directory
+- Bash-style prompt that shows the current directory beside the editable command
 - A small shell: paths with `~` and `..`, hidden dotfiles, permissions, `*` globs, pipes (`|`), `>` and `>>`, `&&`, `$VARIABLES`, and scripts
 - Beginner-friendly errors with a tip under each one
 - Command history (↑/↓), Tab completion for commands, sub-commands and paths, and Ctrl+L to clear
 - A command reference that grows with each chapter; its entries drop a command at the prompt, handy on phones
 - Expand button that lets the terminal fill the screen (Esc restores it)
-- Layout that fits one screen on desktop and stacks challenge → terminal → reference on phones
+- One scrollback area for commands, output and the live prompt. Task help sits beside it on desktop and below it on phones.
 
 ## Accessibility
 
-- Terminal output is a live log, so screen readers announce results and completed challenges; Kale's lines go to a status region
+- Screen readers announce output from the terminal log. Task completion and Kale’s hints have their own status regions.
 - Every control is a real button, link or disclosure with a visible focus ring; a skip link jumps to the prompt
 - Tab completes names but never traps focus: on an empty prompt it moves on as usual
 - Text meets WCAG AA contrast; directories are marked with a trailing `/`, not by colour alone

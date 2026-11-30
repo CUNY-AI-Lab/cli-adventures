@@ -4,94 +4,83 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="dark">
-    <meta name="theme-color" content="#121318">
+    <meta name="theme-color" content="#1c1d20">
     <meta name="description" content="Learn the command line, then put an AI agent to work in it: local models, knowledge bases, system prompts and a malware hunt.">
-    <title>CLI Adventures (beta)</title>
-    <link rel="stylesheet" href="static/style.css">
+    <title>CLI Adventures</title>
     <link rel="stylesheet" href="static/suite-navigation.css">
+    <link rel="stylesheet" href="static/style.css">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E💻%3C/text%3E%3C/svg%3E" type="image/svg+xml">
 </head>
 <body>
     <a class="skip-link" href="#commandInput">Skip to the command prompt</a>
-    <nav class="suite-nav suite-nav-dark" aria-label="CUNY account"><div class="suite-nav-links"><a class="suite-nav-button" href="https://games.ailab-452.workers.dev/">Games</a><a class="suite-nav-button" id="accountLink" href="https://tools.ailab.gc.cuny.edu/my-work/">CUNY Login</a></div></nav>
-
     <header class="page-header">
-        <h1>CLI Adventures <span class="badge">Beta</span></h1>
-        <p class="tagline">Learn the command line, then put an AI agent to work in it.</p>
+        <h1>CLI Adventures</h1>
+        <nav class="suite-nav-inline suite-nav-dark" aria-label="CUNY account">
+            <div class="suite-nav-links">
+                <a class="suite-nav-button" href="https://games.ailab-452.workers.dev/">Games</a>
+                <a class="suite-nav-button" id="accountLink" href="https://tools.ailab.gc.cuny.edu/my-work/">CUNY Login</a>
+            </div>
+        </nav>
     </header>
 
     <main class="layout">
         <div class="terminal-canvas" id="terminalCanvas">
-        <section class="window" id="terminalWindow" aria-label="Terminal">
-            <div class="title-bar">
-                <div class="traffic-lights" aria-hidden="true"><span></span><span></span><span></span></div>
-                <p class="window-title" aria-hidden="true"><span class="handle">guest</span>@cail: <span id="titlePath">~</span> — bash</p>
-                <button class="window-button" id="expandButton" type="button" aria-pressed="false" title="Expand terminal">
-                    <svg class="icon-expand" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9"/></svg>
-                    <svg class="icon-collapse" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M13.5 6.5h-4v-4M2.5 9.5h4v4M9.5 6.5l4-4M6.5 9.5l-4 4"/></svg>
-                    <span class="visually-hidden">Expand terminal</span>
-                </button>
-            </div>
-            <div class="tab-bar">
-                <div class="tabs">
-                    <span class="tab is-active" aria-hidden="true">bash</span>
-                    <a class="tab tab-github" href="https://github.com/zmuhls/cli-adventures" target="_blank" rel="noopener">
-                        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.387.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.387-1.333-1.756-1.333-1.756-1.09-.745.083-.729.083-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 21.795 24 17.295 24 12c0-6.63-5.37-12-12-12"/></svg>
-                        source<span class="visually-hidden"> on GitHub (opens in a new tab)</span>
-                    </a>
+            <section class="window" id="terminalWindow" aria-label="Terminal">
+                <div class="title-bar">
+                    <p class="window-title">Terminal</p>
+                    <button class="mode-toggle" id="realToggle" type="button" aria-pressed="false" title="Run commands in the local Linux VM">Linux mode</button>
+                    <button class="window-button" id="expandButton" type="button" aria-pressed="false" title="Expand terminal">
+                        <svg class="icon-expand" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9"/></svg>
+                        <svg class="icon-collapse" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M13.5 6.5h-4v-4M2.5 9.5h4v4M9.5 6.5l4-4M6.5 9.5l-4 4"/></svg>
+                        <span class="visually-hidden">Expand terminal</span>
+                    </button>
                 </div>
-                <button class="mode-toggle" id="realToggle" type="button" aria-pressed="false" title="Run your commands on Linux inside this tab">linux <span class="mode-badge">· beta</span></button>
-            </div>
-
-            <div class="terminal" id="terminal">
-                <div class="output" id="output" role="log" aria-label="Terminal output" tabindex="0">
-                    <div class="welcome">
-                        <p class="motd">CLI Adventures (beta) · <span class="handle">guest</span>@cail</p>
-                        <p>Type a command and press Enter.</p>
-                    </div>
-                </div>
-                <div class="sprite" id="sprite" data-mood="idle">
-                    <div class="bubble" id="bubble" hidden>
-                        <p class="bubble-name" id="bubbleName" aria-hidden="true">Kale</p>
-                        <p class="bubble-text" id="bubbleText"></p>
-                        <button class="bubble-close" id="bubbleClose" type="button" aria-label="Close Kale's message">
-                            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M4 4l8 8M12 4l-8 8"/></svg>
-                        </button>
-                    </div>
+                <div class="terminal" id="terminal" role="region" aria-label="Terminal scrollback" tabindex="0">
+                    <div class="output" id="output" role="log" aria-label="Terminal output" aria-relevant="additions"></div>
                     <form class="input-line" id="commandForm" autocomplete="off">
                         <span class="prompt" id="prompt" aria-hidden="true"></span>
-                        <textarea id="commandInput" name="command" rows="1" aria-label="Command" aria-describedby="cwdStatus currentChallenge" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send" wrap="soft"></textarea>
-                        <button class="run-command" type="submit" aria-label="Run command">Run</button>
-                        <button class="sprite-button" id="spriteButton" type="button" aria-label="Ask Kale for a hint">
-                            <svg class="bit" viewBox="0 0 16 18" width="48" height="54" shape-rendering="crispEdges" aria-hidden="true">
-                                <path class="kale-stalk" d="M7 13h2v1h-2zM7 14h2v1h-2zM7 15h2v1h-2zM7 16h2v1h-2zM6 17h4v1h-4z"/>
-                                <path class="kale-dark" d="M4 0h2v1h-2zM8 0h2v1h-2zM11 0h2v1h-2zM2 1h2v1h-2zM6 1h2v1h-2zM10 1h1v1h-1zM13 1h1v1h-1zM1 2h1v1h-1zM14 2h1v1h-1zM0 3h1v1h-1zM15 3h1v1h-1zM0 4h1v1h-1zM15 4h1v1h-1zM1 5h1v1h-1zM14 5h1v1h-1zM0 6h1v1h-1zM15 6h1v1h-1zM0 7h1v1h-1zM15 7h1v1h-1zM1 8h1v1h-1zM14 8h1v1h-1zM0 9h1v1h-1zM15 9h1v1h-1zM1 10h1v1h-1zM14 10h1v1h-1zM2 11h2v1h-2zM12 11h2v1h-2zM4 12h2v1h-2zM10 12h2v1h-2zM6 13h1v1h-1zM9 13h1v1h-1z"/>
-                                <path class="kale-mid" d="M4 1h2v1h-2zM8 1h2v1h-2zM11 1h2v1h-2zM2 2h2v1h-2zM5 2h3v1h-3zM9 2h3v1h-3zM13 2h1v1h-1zM1 3h2v1h-2zM4 3h6v1h-6zM11 3h4v1h-4zM1 4h1v1h-1zM3 4h3v1h-3zM7 4h5v1h-5zM13 4h2v1h-2zM2 5h7v1h-7zM10 5h4v1h-4zM1 6h2v1h-2zM4 6h8v1h-8zM13 6h2v1h-2zM1 7h14v1h-14zM2 8h1v1h-1zM4 8h8v1h-8zM13 8h1v1h-1zM1 9h5v1h-5zM7 9h2v1h-2zM10 9h5v1h-5zM2 10h2v1h-2zM5 10h6v1h-6zM12 10h2v1h-2zM4 11h8v1h-8zM6 12h4v1h-4z"/>
-                                <path class="kale-light" d="M4 2h1v1h-1zM8 2h1v1h-1zM12 2h1v1h-1zM3 3h1v1h-1zM10 3h1v1h-1zM2 4h1v1h-1zM6 4h1v1h-1zM12 4h1v1h-1zM9 5h1v1h-1zM3 6h1v1h-1zM12 6h1v1h-1zM3 8h1v1h-1zM12 8h1v1h-1zM6 9h1v1h-1zM9 9h1v1h-1zM4 10h1v1h-1zM11 10h1v1h-1z"/>
-                                <g class="bit-eyes bit-eyes-idle"><rect x="5" y="6" width="1" height="2"/><rect x="10" y="6" width="1" height="2"/></g>
-                                <g class="bit-eyes bit-eyes-happy"><rect x="4" y="6" width="2" height="1"/><rect x="10" y="6" width="2" height="1"/></g>
-                                <g class="bit-eyes bit-eyes-worried"><rect x="6" y="6" width="1" height="2"/><rect x="9" y="6" width="1" height="2"/></g>
-                                <rect class="bit-mouth bit-mouth-idle" x="7" y="9" width="2" height="1"/>
-                                <rect class="bit-mouth bit-mouth-happy" x="6" y="9" width="4" height="1"/>
-                                <g class="bit-blush"><rect x="4" y="8" width="1" height="1"/><rect x="11" y="8" width="1" height="1"/></g>
-                                <rect class="bit-sweat" x="15" y="1" width="1" height="2"/>
-                            </svg>
-                        </button>
+                        <textarea id="commandInput" name="command" rows="1" aria-label="Command" aria-describedby="commandHelp cwdStatus currentChallenge" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send" wrap="soft"></textarea>
+                        <button class="run-command" type="submit" aria-label="Run command" title="Run command"><span aria-hidden="true">↵</span></button>
                     </form>
+                    <p class="visually-hidden" id="commandHelp">Type a command and press Enter to run it.</p>
                 </div>
-                <p class="visually-hidden" id="bitLive" role="status"></p>
-            </div>
+            </section>
+        </div>
 
+        <section class="mission panel" id="mission" aria-labelledby="missionHeading">
+            <h2 class="visually-hidden" id="missionHeading">Current task and help</h2>
             <div class="status-bar">
                 <span class="visually-hidden" id="cwdStatus">Current directory: <span id="cwdPath">~</span></span>
                 <p class="task-context" id="stepCount">Task 1/10, Adventure 1</p>
                 <p class="challenge" id="currentChallenge" aria-live="polite">List your home files</p>
+                <p class="task-feedback" id="taskFeedback" role="status"></p>
             </div>
-        </section>
-        </div>
-
-        <section class="mission panel" id="mission" aria-labelledby="missionHeading">
-            <h2 class="visually-hidden" id="missionHeading">Hints and task details</h2>
+            <div class="sprite" id="sprite" data-mood="idle">
+                <button class="sprite-button" id="spriteButton" type="button" aria-label="Ask Kale for a hint" aria-controls="bubble">
+                    <svg class="bit" viewBox="0 0 16 18" width="48" height="54" shape-rendering="crispEdges" aria-hidden="true">
+                        <path class="kale-stalk" d="M7 13h2v1h-2zM7 14h2v1h-2zM7 15h2v1h-2zM7 16h2v1h-2zM6 17h4v1h-4z"/>
+                        <path class="kale-dark" d="M4 0h2v1h-2zM8 0h2v1h-2zM11 0h2v1h-2zM2 1h2v1h-2zM6 1h2v1h-2zM10 1h1v1h-1zM13 1h1v1h-1zM1 2h1v1h-1zM14 2h1v1h-1zM0 3h1v1h-1zM15 3h1v1h-1zM0 4h1v1h-1zM15 4h1v1h-1zM1 5h1v1h-1zM14 5h1v1h-1zM0 6h1v1h-1zM15 6h1v1h-1zM0 7h1v1h-1zM15 7h1v1h-1zM1 8h1v1h-1zM14 8h1v1h-1zM0 9h1v1h-1zM15 9h1v1h-1zM1 10h1v1h-1zM14 10h1v1h-1zM2 11h2v1h-2zM12 11h2v1h-2zM4 12h2v1h-2zM10 12h2v1h-2zM6 13h1v1h-1zM9 13h1v1h-1z"/>
+                        <path class="kale-mid" d="M4 1h2v1h-2zM8 1h2v1h-2zM11 1h2v1h-2zM2 2h2v1h-2zM5 2h3v1h-3zM9 2h3v1h-3zM13 2h1v1h-1zM1 3h2v1h-2zM4 3h6v1h-6zM11 3h4v1h-4zM1 4h1v1h-1zM3 4h3v1h-3zM7 4h5v1h-5zM13 4h2v1h-2zM2 5h7v1h-7zM10 5h4v1h-4zM1 6h2v1h-2zM4 6h8v1h-8zM13 6h2v1h-2zM1 7h14v1h-14zM2 8h1v1h-1zM4 8h8v1h-8zM13 8h1v1h-1zM1 9h5v1h-5zM7 9h2v1h-2zM10 9h5v1h-5zM2 10h2v1h-2zM5 10h6v1h-6zM12 10h2v1h-2zM4 11h8v1h-8zM6 12h4v1h-4z"/>
+                        <path class="kale-light" d="M4 2h1v1h-1zM8 2h1v1h-1zM12 2h1v1h-1zM3 3h1v1h-1zM10 3h1v1h-1zM2 4h1v1h-1zM6 4h1v1h-1zM12 4h1v1h-1zM9 5h1v1h-1zM3 6h1v1h-1zM12 6h1v1h-1zM3 8h1v1h-1zM12 8h1v1h-1zM6 9h1v1h-1zM9 9h1v1h-1zM4 10h1v1h-1zM11 10h1v1h-1z"/>
+                        <g class="bit-eyes bit-eyes-idle"><rect x="5" y="6" width="1" height="2"/><rect x="10" y="6" width="1" height="2"/></g>
+                        <g class="bit-eyes bit-eyes-happy"><rect x="4" y="6" width="2" height="1"/><rect x="10" y="6" width="2" height="1"/></g>
+                        <g class="bit-eyes bit-eyes-worried"><rect x="6" y="6" width="1" height="2"/><rect x="9" y="6" width="1" height="2"/></g>
+                        <rect class="bit-mouth bit-mouth-idle" x="7" y="9" width="2" height="1"/>
+                        <rect class="bit-mouth bit-mouth-happy" x="6" y="9" width="4" height="1"/>
+                        <g class="bit-blush"><rect x="4" y="8" width="1" height="1"/><rect x="11" y="8" width="1" height="1"/></g>
+                        <rect class="bit-sweat" x="15" y="1" width="1" height="2"/>
+                    </svg>
+                    <span>Ask Kale</span>
+                </button>
+                <div class="bubble" id="bubble" hidden>
+                    <p class="bubble-name" id="bubbleName" aria-hidden="true">Kale</p>
+                    <p class="bubble-text" id="bubbleText"></p>
+                    <button class="bubble-close" id="bubbleClose" type="button" aria-label="Close Kale's message">
+                        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M4 4l8 8M12 4l-8 8"/></svg>
+                    </button>
+                </div>
+                <p class="visually-hidden" id="bitLive" role="status"></p>
+            </div>
             <div class="mission-actions">
                 <details class="hint">
                     <summary>Hint</summary>
@@ -134,7 +123,7 @@
             <details class="ref-group">
                 <summary>Tips</summary>
                 <ul class="tips-list">
-                    <li>Click Kale, the little sprite by the prompt, for a hint. Each click gives a little more, up to the exact command when you have been stuck a while.</li>
+                    <li>Choose Ask Kale for a hint. Each request gives a little more help, up to the exact command when you have been stuck a while.</li>
                     <li>A language model words some of Kale’s lines and the agent’s cloud answers. The game’s rules, not the model, decide what a hint may reveal and when a challenge is done.</li>
                     <li>Press <kbd>↑</kbd> and <kbd>↓</kbd> to bring back earlier commands. <kbd>Tab</kbd> finishes names; on an empty prompt it moves focus on.</li>
                     <li>Names ending in <code>/</code> are directories. Names that start with a dot are hidden; <code>ls -a</code> shows them.</li>
@@ -150,7 +139,7 @@
                 <p id="saveStatus" role="status">Progress is saved in this browser.</p>
                 <button class="text-button" id="saveRetry" type="button" hidden>Retry saving</button>
                 <button class="text-button" id="signOut" type="button" hidden>Sign out</button>
-                <p>Beta. <a href="https://github.com/zmuhls/cli-adventures" target="_blank" rel="noopener">Report a bug or contribute<span class="visually-hidden"> (opens in a new tab)</span></a></p>
+                <p><a href="https://github.com/zmuhls/cli-adventures" target="_blank" rel="noopener">Report a bug or contribute<span class="visually-hidden"> (opens in a new tab)</span></a></p>
             </div>
         </aside>
     </main>

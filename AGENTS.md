@@ -27,7 +27,7 @@ The arcade installation deploys directly to Cloudflare Workers at https://cli-ad
 - `index.html` — main game page
 - `static/engine.js` — game engine (`CLIGame`: virtual filesystem, shell, commands, chapters and challenges)
 - `static/coach.js` — what the game knows about the player (`Coach`): skills per concept, the hint ladder and its cap, the hint log, and the end-of-chapter review tasks
-- `static/sprite.js` — Kale, the sprite by the prompt (bubbles, hints, jump, confetti)
+- `static/sprite.js` — Kale, the sprite in the task panel (bubbles, hints, jump, confetti)
 - `static/game.js` — page controller (terminal window, sidebar, saves, keyboard handling)
 - `static/realterm.js` — the real terminal adapter (`RealTerminal`): the v86 backend, and a stub for the lab sandbox service
 - `static/realchapters.js` — chapters played on the real terminal (`RealChapters`): setup scripts and checks against real files

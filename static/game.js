@@ -1,20 +1,14 @@
 // Page controller: connects the terminal window, the sidebar and Kale to the CLIGame engine (engine.js)
 document.addEventListener('DOMContentLoaded', () => {
     const $ = id => document.getElementById(id);
+    const terminal = $('terminal');
     const output = $('output');
     const form = $('commandForm');
     const input = $('commandInput');
     const prompt = $('prompt');
     function fitCommand() {
-        let limit = Math.max(72,Math.min(160,(window.visualViewport?.height || window.innerHeight)*.4));
-        const terminal = $('terminal');
-        if (window.innerWidth < 960) {
-            const compact = document.body.classList.contains('is-typing');
-            const budget = CliMobileLayout.budget(terminal.clientHeight,!$('bubble').hidden,{chrome:compact?42:52,helpGap:compact?4:12});
-            terminal.style.setProperty('--help-max',`${budget.help}px`);
-            terminal.style.setProperty('--output-min',`${budget.output}px`);
-            limit=budget.command;
-        }
+        // Long commands can scroll inside the textarea when the keyboard is open.
+        const limit = Math.max(48, Math.min(160, terminal.clientHeight * 0.4));
         input.style.height='auto';
         input.style.height=`${Math.min(input.scrollHeight,limit)}px`;
     }
@@ -25,6 +19,10 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     const viewport = window.visualViewport;
     let keyboard = {};
+    let followingOutput = true;
+    terminal.addEventListener('scroll', () => {
+        followingOutput = terminal.scrollHeight - terminal.clientHeight - terminal.scrollTop < 2;
+    });
     const syncViewport = () => {
         const height = viewport?.height || window.innerHeight;
         document.documentElement.style.setProperty('--visual-height', `${height}px`);
@@ -32,19 +30,20 @@ document.addEventListener('DOMContentLoaded', () => {
         keyboard = CliMobileLayout.keyboardState(keyboard,{height,layoutHeight:window.innerHeight,width:window.innerWidth,focused:document.activeElement===input});
         document.body.classList.toggle('is-typing',keyboard.active);
         fitCommand();
-        scrollToEnd();
+        if (followingOutput) scrollToEnd();
     };
     viewport?.addEventListener('resize', syncViewport);
     viewport?.addEventListener('scroll', syncViewport);
     window.addEventListener('resize', syncViewport);
-    input.addEventListener('focus', syncViewport);
+    input.addEventListener('focus', () => { syncViewport(); scrollToEnd(); });
     input.addEventListener('blur', () => requestAnimationFrame(syncViewport));
-    new ResizeObserver(() => { fitCommand(); scrollToEnd(); }).observe($('terminal'));
-    document.addEventListener('cli:help-layout', () => { fitCommand(); scrollToEnd(); });
+    new ResizeObserver(() => {
+        fitCommand();
+        if (followingOutput) scrollToEnd();
+    }).observe(terminal);
     syncViewport();
 
-    const titlePath = $('titlePath');
-    document.querySelectorAll('.handle').forEach(el => { el.textContent = Handle.name; });
+    const taskFeedback = $('taskFeedback');
     const cwdPath = $('cwdPath');
     const stepCount = $('stepCount');
     const progressBar = $('progressBar');
@@ -77,9 +76,7 @@ document.addEventListener('DOMContentLoaded', () => {
         remove(key) { try { localStorage.removeItem(key); } catch (_) { /* nothing to clear */ } },
     };
 
-    const welcomeTemplate = output.querySelector('.welcome').cloneNode(true);
     let game = CLIGame.load(storage.get(SAVE_KEY));
-    const resumed = !!game;
     if (!game) game = new CLIGame();
     const commandHistory = [];
     let historyIndex = 0;
@@ -152,18 +149,30 @@ document.addEventListener('DOMContentLoaded', () => {
         return line;
     }
 
-    // A success line settles in letter by letter (shimmer.js)
-    function win(text) {
-        const line = print('', 'is-win');
-        Shimmer.settle(line, text);
-        setTimeout(() => Shimmer.fray(line, text), 5000);
+    function showTaskCompletion(progress, count) {
+        if (!count) return;
+        const last = Math.min(progress.index + count, progress.total);
+        const text = `Task ${last}/${progress.total} complete.`;
+        const reward = element('span', 'is-win');
+        reward.setAttribute('aria-hidden', 'true');
+        taskFeedback.replaceChildren(element('span', 'visually-hidden', text), reward);
+        Shimmer.settle(reward, text);
+    }
+
+    // Preserve the runtime's approval prompt for answers as well as its shell prompt.
+    function renderPrompt(node) {
+        const runtime = view();
+        const text = runtime.promptText();
+        node.classList.toggle('is-approval', !!runtime.pending);
+        if (runtime.pending) node.textContent = text;
+        else node.replaceChildren(element('span', 'prompt-path', text.slice(0, -1)), element('span', 'prompt-mark', '$'));
     }
 
     function echo(command) {
         const line = document.createDocumentFragment();
-        const echoedPrompt = element('span', view().pending ? 'prompt is-approval' : 'prompt', view().promptText());
-        echoedPrompt.dataset.mobilePrompt = view().pending ? view().promptText() : `${view().getPath()} $`;
-        line.append(echoedPrompt, element('span', 'command-text', command));
+        const echoedPrompt = element('span', 'prompt');
+        renderPrompt(echoedPrompt);
+        line.append(echoedPrompt, ' ', element('span', 'command-text', command));
         print(line, 'line-cmd');
     }
 
@@ -171,12 +180,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const box = element('div', 'line line-chapter');
         box.append(element('p', 'chapter-heading', `Chapter ${started.index + 1} · ${started.title}`));
         if (started.intro) box.append(element('p', '', started.intro));
-        // The current task stays in the terminal footer.
+        taskFeedback.replaceChildren();
         output.append(box);
     }
 
     function scrollToEnd() {
-        output.scrollTop = output.scrollHeight;
+        terminal.scrollTop = terminal.scrollHeight;
     }
 
     // ---------- Model calls (through the Worker; null means "use the scripted line") ----------
@@ -241,7 +250,6 @@ document.addEventListener('DOMContentLoaded', () => {
         ask: llm,
         ladder,
         context,
-        onLayout: () => scrollToEnd(),
     });
 
     const SCRIPTED_NOTE = {
@@ -259,6 +267,7 @@ document.addEventListener('DOMContentLoaded', () => {
         scrollToEnd();
         agentQueue = agentQueue.then(async () => {
             const reply = await llm({ kind: 'agent', ...effect.payload });
+            const keepFollowing = followingOutput;
             line.classList.remove('is-thinking');
             line.replaceChildren(label(), reply || effect.fallback);
             if (!reply) line.append(element('span', 'ansi-dim line-source', SCRIPTED_NOTE[llmReason] || SCRIPTED_NOTE.failed));
@@ -267,7 +276,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 sources.append(renderAnsi(effect.sources));
                 line.after(sources);
             }
-            scrollToEnd();
+            if (keepFollowing) scrollToEnd();
         });
     }
 
@@ -275,14 +284,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function updateLocation() {
         const g = view();
-        const path = element('span', 'prompt-path', g.pending ? g.promptText() : g.promptText().replace(/\$$/, ''));
-        path.dataset.mobilePrompt = g.pending ? g.promptText() : g.getPath();
-        prompt.replaceChildren(path);
-        if (!g.pending) prompt.append(element('span', 'prompt-mark', '$'));
-        prompt.classList.toggle('is-approval', !!g.pending);
+        renderPrompt(prompt);
         input.setAttribute('aria-label', g.pending ? 'Answer y or n' : realMode ? 'Linux command' : 'Command');
-        cwdPath.textContent = g.getPath();
-        titlePath.textContent = g.getPath();
+        cwdPath.textContent = g.cwd();
         fitCommand();
     }
 
@@ -516,10 +520,9 @@ document.addEventListener('DOMContentLoaded', () => {
         storage.set(SAVE_KEY, game.serialize());
         saveCoach();
         lastReached = -1;
-        const c = game.currentChallenge();
-        output.replaceChildren(welcomeTemplate.cloneNode(true));
-        output.querySelector('.welcome p').textContent = 'Welcome back. This is the progress from your CUNY account.';
-        chapterIntro({ index: c.chapterIndex, title: c.chapter, intro: c.done ? 'Every adventure is complete. Replay any chapter from the sidebar.' : 'Picking up where you left off.' });
+        output.replaceChildren();
+        taskFeedback.replaceChildren();
+        print('Progress restored from your CUNY account.', 'is-note');
         refresh();
         scrollToEnd();
         return true;
@@ -609,8 +612,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (r.stdout.trim()) print(r.stdout.replace(/\n+$/, ''));
             if (r.stderr.trim()) print(r.stderr.replace(/\n+$/, ''), 'is-error');
         }
-        // The panel announces the next challenge, so the terminal only confirms this one
-        r.completed.forEach((_, i) => win(`✓ Challenge complete · ${Math.min(progressBefore.index + i + 1, progressBefore.total)}/${progressBefore.total}`));
+        showTaskCompletion(progressBefore, r.completed.length);
         const chapterComplete = r.done && r.completed.length ? { title: real.currentChallenge().chapter, outro: 'Chapter complete.' } : null;
         observe(before, command, r.code === 0, r.completed.length > 0);
         if (chapterComplete) {
@@ -641,7 +643,7 @@ document.addEventListener('DOMContentLoaded', () => {
         observe(before, command, !r.error, r.completed.length > 0);
         if (r.clear) output.replaceChildren();
         if (r.output) print(r.output);
-        r.completed.forEach((_, i) => win(`✓ Challenge complete · ${Math.min(progressBefore.index + i + 1, progressBefore.total)}/${progressBefore.total}`));
+        showTaskCompletion(progressBefore, r.completed.length);
         if (r.chapterComplete) print(`★ Chapter complete: ${r.chapterComplete.title}`, 'is-chapter-done');
         if (r.gameComplete) print('★ ★ ★  Every adventure complete', 'is-chapter-done');
         // A finished chapter ends with the review; the next chapter's intro waits for it
@@ -665,7 +667,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!command) return;
         if (booting) {
             input.value = command; fitCommand();
-            print('Linux is still starting. Your command will be ready to send in a moment.', 'is-note');
             scrollToEnd();
             return;
         }
@@ -704,7 +705,10 @@ document.addEventListener('DOMContentLoaded', () => {
             e.preventDefault(); form.requestSubmit(); return;
         }
         const plain = !e.altKey && !e.ctrlKey && !e.metaKey;
-        if (e.key === 'Tab' && plain && !e.shiftKey) {
+        if (plain && e.shiftKey && (e.key === 'PageUp' || e.key === 'PageDown')) {
+            e.preventDefault();
+            terminal.scrollTop += (e.key === 'PageUp' ? -1 : 1) * terminal.clientHeight;
+        } else if (e.key === 'Tab' && plain && !e.shiftKey) {
             if (complete()) e.preventDefault();
         } else if (e.key === 'ArrowUp' && plain && (input.selectionStart === 0 || input.scrollHeight <= parseFloat(getComputedStyle(input).lineHeight) + 4)) {
             if (historyIndex > 0) {
@@ -727,7 +731,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // Clicking the terminal focuses the prompt, unless the player is selecting text or using Kale
-    $('terminal').addEventListener('click', (e) => {
+    terminal.addEventListener('click', (e) => {
         if (window.getSelection().toString() || e.target.closest('a, button, input, textarea, .bubble')) return;
         input.focus({ preventScroll: true });
     });
@@ -775,7 +779,8 @@ document.addEventListener('DOMContentLoaded', () => {
         game = new CLIGame();
         lastReached = -1;
         played = true;
-        output.replaceChildren(welcomeTemplate.cloneNode(true));
+        output.replaceChildren();
+        taskFeedback.replaceChildren();
         refresh();
         save();
         input.focus();
@@ -789,49 +794,50 @@ document.addEventListener('DOMContentLoaded', () => {
         return storage.get(MODE_KEY) !== 'sim' && c.chapterIndex === 0 && !c.done && !saveData && typeof WebAssembly === 'object';
     }
 
+    function updateModeControl() {
+        realToggle.disabled = booting;
+        realToggle.textContent = booting ? 'Starting Linux…' : realMode ? 'Linux · Bash' : 'Simulator';
+        realToggle.title = realMode ? 'Switch to the simulator' : 'Start Linux in this tab (about 11 MB the first time)';
+        realToggle.setAttribute('aria-label', `${realToggle.textContent}. ${realToggle.title}`);
+        realToggle.setAttribute('aria-pressed', String(realMode));
+    }
+
     function leaveReal(note) {
         realMode = false;
-        realToggle.setAttribute('aria-pressed', 'false');
+        updateModeControl();
+        taskFeedback.replaceChildren();
         if (note) print(note, 'is-note');
         refresh();
         scrollToEnd();
     }
 
     async function enterReal({ auto = false } = {}) {
-        realToggle.setAttribute('aria-pressed', 'true');
-        realToggle.disabled = true;
+        if (booting) return;
         booting = true;
-        if (!auto) output.replaceChildren();
-        // One line for the whole start-up: it is replaced, not added to, when Linux is ready
-        const starting = real ? null : print('Starting Linux (about 11 MB the first time)…', 'is-note');
+        updateModeControl();
         try {
             if (!real) {
                 const backend = new RealTerminal.V86Backend();
-                const { seconds } = await backend.boot();
-                real = new RealChapters.Game(backend, CLIGame.CHAPTERS);
-                await real.start();
-                starting.textContent = `Linux ready (${seconds.toFixed(1)} s).`;
+                await backend.boot();
+                const session = new RealChapters.Game(backend, CLIGame.CHAPTERS);
+                await session.start();
+                real = session;
             }
-            // Account progress restored during start-up may already be past Chapter 1
-            if (auto && !realByDefault()) {
-                realToggle.setAttribute('aria-pressed', 'false');
-                booting = false;
-                realToggle.disabled = false;
-                refresh();
-                return;
+            // Account progress restored during startup can supersede Chapter 1.
+            if (!auto || realByDefault()) {
+                realMode = true;
+                taskFeedback.replaceChildren();
+                if (!auto) print('Switched to Linux.', 'is-note');
             }
-            realMode = true;
-            // On a first visit the line above already says it; the longer note is for switching over mid-game
-            chapterIntro({ index: 0, title: real.currentChallenge().chapter, intro: auto ? '' : 'Same mission, now on Linux in this tab.' });
-            if (!auto) bit.say('The same commands work here. Click me if you get stuck.', { mood: 'happy', hold: 6000 });
         } catch (err) {
-            realToggle.setAttribute('aria-pressed', 'false');
-            print(`\u001b[31mLinux could not start (${err.message}), so you're in the simulator.\u001b[0m`, 'is-error');
+            realMode = false;
+            print(`Linux could not start (${err.message}). Using the simulator.`, 'is-error');
+        } finally {
+            booting = false;
+            updateModeControl();
+            refresh();
+            scrollToEnd();
         }
-        booting = false;
-        realToggle.disabled = false;
-        refresh();
-        scrollToEnd();
     }
 
     // Chapter 1 done on real Linux: Chapter 2 picks up in the simulator
@@ -890,20 +896,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // ---------- Start ----------
 
-    if (resumed) {
-        const c = game.currentChallenge();
-        output.replaceChildren(welcomeTemplate.cloneNode(true));
-        output.querySelector('.welcome p').textContent = 'Welcome back.';
-        chapterIntro({ index: c.chapterIndex, title: c.chapter, intro: c.done ? 'Every adventure is complete. Replay any chapter from the sidebar.' : 'Picking up where you left off.' });
-    }
+    updateModeControl();
     refresh();
     setBit(storage.get(BIT_KEY) !== 'off');
-    const greeting = setTimeout(() => {
-        if (window.innerWidth >= 960) bit.greet(resumed);
-        bit.activity(() => window.innerWidth >= 960 && !input.value);
-    }, 900);
-    form.addEventListener('submit', () => clearTimeout(greeting), { once: true });
-    $('spriteButton').addEventListener('click', () => clearTimeout(greeting), { once: true });
     // Sign-in is checked first, briefly, so restored progress decides where play starts
     const signin = query.get('signin');
     if (signin) {
