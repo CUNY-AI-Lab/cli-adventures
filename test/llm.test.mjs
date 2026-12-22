@@ -100,3 +100,25 @@ test('long replies are trimmed at a sentence', () => {
     const text = cleanReply('First sentence here. Second sentence is much longer and keeps going on and on.', 40);
     assert.equal(text, 'First sentence here.');
 });
+
+test('the fallback key steps in when the usual key is refused or unreachable, not when it is rate limited', async () => {
+    const seen = [];
+    let primary = 401;
+    globalThis.fetch = async (url, init) => {
+        seen.push(init.headers.authorization);
+        if (init.headers.authorization === 'Bearer sk-cail-test') return Response.json({ error: 'nope' }, { status: primary });
+        return Response.json({ choices: [{ message: { content: 'Try ls first.' } }] });
+    };
+    const env = { ...ENV, CAIL_FALLBACK_KEY: 'fallback-fixture' };
+    const rescued = await handleLlm(post(SPRITE), env);
+    assert.equal(rescued.status, 200);
+    assert.deepEqual(seen, ['Bearer sk-cail-test', 'Bearer fallback-fixture']);
+    seen.length = 0; primary = 429;
+    const limited = await handleLlm(post(SPRITE), env);
+    assert.equal(limited.status, 502);
+    assert.deepEqual(seen, ['Bearer sk-cail-test']);
+    seen.length = 0;
+    const onlyFallback = await handleLlm(post(SPRITE), { ...env, CAIL_GATEWAY_API_KEY: undefined });
+    assert.equal(onlyFallback.status, 200);
+    assert.deepEqual(seen, ['Bearer fallback-fixture']);
+});
