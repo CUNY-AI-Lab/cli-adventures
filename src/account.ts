@@ -60,6 +60,15 @@ export function accountsAvailable(request: Request, env: AccountEnv): boolean {
   return Boolean(env.IDENTITY && env.WORK_ACCOUNTS && env.PUBLIC_ORIGIN && new URL(request.url).origin === env.PUBLIC_ORIGIN);
 }
 
+/** A signed-in player's gateway credential, or null for a guest. The game is public, so a
+ *  session that has ended or cannot be checked plays as a guest. */
+export async function playerCredential(request: Request, env: AccountEnv): Promise<string | null> {
+  const token = readCookie(request, SESSION_COOKIE);
+  if (!token || !accountsAvailable(request, env)) return null;
+  const result = await env.IDENTITY!.identities(token).catch(() => null);
+  return result?.ok ? result.gatewayJwt : null;
+}
+
 function failure(status: number): Response {
   const [code, message] = status === 401 ? ['authentication_required', 'Sign in with CUNY to save progress to your account.']
     : status === 403 ? ['admission_required', 'Active CUNY AI Lab access is required to save to an account.']

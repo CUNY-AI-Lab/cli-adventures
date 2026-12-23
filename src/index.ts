@@ -1,8 +1,8 @@
 import { handleAccount, isAccountRoute, type AccountEnv } from './account.ts';
-import { handleLlm } from './llm.ts';
+import { handleLlm, type LlmEnv } from './llm.ts';
 
 // Service bindings are typed by what this Worker calls on them
-type Bindings = Omit<Env, 'IDENTITY' | 'WORK_ACCOUNTS'> & AccountEnv;
+type Bindings = Omit<Env, 'IDENTITY' | 'WORK_ACCOUNTS' | 'GATEWAY'> & AccountEnv & Pick<LlmEnv, 'GATEWAY'>;
 
 export default {
   async fetch(request: Request, env: Bindings): Promise<Response> {

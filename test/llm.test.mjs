@@ -1,11 +1,14 @@
 // /api/llm against a fake gateway: node --test
-import { test, afterEach } from 'node:test';
+import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { handleLlm, cleanReply, buildRequest } from '../src/llm.ts';
 
-const ENV = { CAIL_GATEWAY_API_KEY: 'sk-cail-test', CAIL_GATEWAY_URL: 'https://gateway.test/v1', LLM_MODEL: 'deepseek-v4.1-flash-1214' };
+// Every call must go through the private gateway binding, never the public address
+let answer = async () => { throw new Error('no gateway reply set'); };
+const ENV = { CAIL_GATEWAY_API_KEY: 'sk-cail-test', LLM_MODEL: 'deepseek-v4.1-flash-1214', GATEWAY: { fetch: request => answer(request) } };
 const realFetch = globalThis.fetch;
-afterEach(() => { globalThis.fetch = realFetch; });
+globalThis.fetch = async () => { throw new Error('public fetch used'); };
+after(() => { globalThis.fetch = realFetch; });
 
 function post(body, headers = {}) {
     return new Request('https://cli.test/api/llm', {
@@ -17,8 +20,8 @@ function post(body, headers = {}) {
 
 function fakeGateway(reply, status = 200) {
     const calls = [];
-    globalThis.fetch = async (url, init) => {
-        calls.push({ url, init, body: JSON.parse(init.body) });
+    answer = async (request) => {
+        calls.push({ url: request.url, authorization: request.headers.get('authorization'), body: await request.json() });
         return Response.json(status === 200 ? { choices: [{ message: { content: reply } }] } : { error: 'nope' }, { status });
     };
     return calls;
@@ -36,8 +39,8 @@ test('a sprite request reaches the gateway with the game facts and comes back as
     const res = await handleLlm(post(SPRITE), ENV);
     assert.equal(res.status, 200);
     assert.deepEqual(await res.json(), { text: "Close! Try 'ls' to see the folder names.", model: 'deepseek-v4.1-flash-1214' });
-    assert.equal(calls[0].url, 'https://gateway.test/v1/chat/completions');
-    assert.equal(calls[0].init.headers.authorization, 'Bearer sk-cail-test');
+    assert.equal(calls[0].url, 'https://tools.ailab.gc.cuny.edu/v1/chat/completions');
+    assert.equal(calls[0].authorization, 'Bearer sk-cail-test');
     assert.equal(calls[0].body.model, 'deepseek-v4.1-flash-1214');
     assert.match(calls[0].body.messages[1].content, /Last command: cd docs/);
     assert.match(calls[0].body.messages[0].content, /You are Kale/);
@@ -92,7 +95,7 @@ test('gateway failures become 502 so the page falls back', async () => {
     assert.equal((await handleLlm(post(SPRITE), ENV)).status, 502);
     fakeGateway('   ');
     assert.equal((await handleLlm(post(SPRITE), ENV)).status, 502);
-    globalThis.fetch = async () => { throw new Error('offline'); };
+    answer = async () => { throw new Error('offline'); };
     assert.equal((await handleLlm(post(SPRITE), ENV)).status, 502);
 });
 
@@ -111,9 +114,9 @@ test('sprite prompts preserve failure context and withhold official answers belo
 test('the fallback key steps in when the usual key is refused or unreachable, not when it is rate limited', async () => {
     const seen = [];
     let primary = 401;
-    globalThis.fetch = async (url, init) => {
-        seen.push(init.headers.authorization);
-        if (init.headers.authorization === 'Bearer sk-cail-test') return Response.json({ error: 'nope' }, { status: primary });
+    answer = async (request) => {
+        seen.push(request.headers.get('authorization'));
+        if (seen.at(-1) === 'Bearer sk-cail-test') return Response.json({ error: 'nope' }, { status: primary });
         return Response.json({ choices: [{ message: { content: 'Try ls first.' } }] });
     };
     const env = { ...ENV, CAIL_FALLBACK_KEY: 'fallback-fixture' };
@@ -122,10 +125,37 @@ test('the fallback key steps in when the usual key is refused or unreachable, no
     assert.deepEqual(seen, ['Bearer sk-cail-test', 'Bearer fallback-fixture']);
     seen.length = 0; primary = 429;
     const limited = await handleLlm(post(SPRITE), env);
-    assert.equal(limited.status, 502);
+    assert.equal(limited.status, 429);
     assert.deepEqual(seen, ['Bearer sk-cail-test']);
     seen.length = 0;
     const onlyFallback = await handleLlm(post(SPRITE), { ...env, CAIL_GATEWAY_API_KEY: undefined });
     assert.equal(onlyFallback.status, 200);
     assert.deepEqual(seen, ['Bearer fallback-fixture']);
+});
+
+test("a signed-in player's own allowance pays, and an ended session plays as a guest", async () => {
+    const ORIGIN = 'https://cli-adventures.ailab-452.workers.dev';
+    let session = { ok: true, appJwt: 'app', gatewayJwt: 'player-jwt', workspaceJwt: null };
+    const env = { ...ENV, PUBLIC_ORIGIN: ORIGIN, WORK_ACCOUNTS: {}, IDENTITY: { identities: async () => session } };
+    const ask = (cookie) => handleLlm(new Request(`${ORIGIN}/api/llm`, {
+        method: 'POST', body: JSON.stringify(SPRITE),
+        headers: { 'content-type': 'application/json', origin: ORIGIN, ...(cookie ? { cookie: '__Host-cli-adventures-session=token' } : {}) },
+    }), env);
+    const calls = fakeGateway('Try ls.');
+    assert.equal((await ask(true)).status, 200);
+    assert.equal((await ask(false)).status, 200);
+    session = { ok: false, status: 401 };
+    assert.equal((await ask(true)).status, 200);
+    assert.deepEqual(calls.map(c => c.authorization), ['Bearer player-jwt', 'Bearer sk-cail-test', 'Bearer sk-cail-test']);
+    // A sign-in outage cannot break public play
+    env.IDENTITY.identities = async () => { throw new Error('doorway offline'); };
+    assert.equal((await ask(true)).status, 200);
+    assert.equal(calls[3].authorization, 'Bearer sk-cail-test');
+});
+
+test('a spent allowance reaches the page with its reason', async () => {
+    answer = async () => Response.json({ error: { code: 'quota_exceeded', message: 'internal detail' } }, { status: 429 });
+    const res = await handleLlm(post(SPRITE), ENV);
+    assert.equal(res.status, 429);
+    assert.equal((await res.json()).error.code, 'guest_budget_spent');
 });

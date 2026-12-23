@@ -87,6 +87,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let llmReason = '';
     let llmFailures = 0;
     let llmRestUntil = 0;
+    let llmRestReason = 'busy';
     // Real terminal: Linux in the browser (realterm.js), playing realchapters.js
     let real = null;
     let realMode = false;
@@ -194,7 +195,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // limit or three failures in a row the model rests, so play is not slowed by waiting.
     async function llm(payload, signal) {
         if (llmOff) { llmReason = 'off'; return null; }
-        if (Date.now() < llmRestUntil) { llmReason = 'busy'; return null; }
+        if (Date.now() < llmRestUntil) { llmReason = llmRestReason; return null; }
         const timeout = AbortSignal.timeout(14000);
         try {
             const res = await fetch('/api/llm', {
@@ -207,7 +208,9 @@ document.addEventListener('DOMContentLoaded', () => {
             if (res.status === 429) {
                 const wait = Number(res.headers.get('retry-after')) || 60;
                 llmRestUntil = Date.now() + Math.min(300, Math.max(10, wait)) * 1000;
-                llmReason = 'busy';
+                const limit = await res.json().catch(() => null);
+                llmReason = { allowance_spent: 'spent', guest_budget_spent: 'guests' }[limit?.error?.code] || 'busy';
+                llmRestReason = llmReason;
                 return null;
             }
             if (!res.ok) throw new Error('model failed');
@@ -221,7 +224,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // A line that was replaced by a newer one is not a failure
             if (signal && signal.aborted) { llmReason = ''; return null; }
             llmReason = 'failed';
-            if (++llmFailures >= 3) { llmFailures = 0; llmRestUntil = Date.now() + 120000; }
+            if (++llmFailures >= 3) { llmFailures = 0; llmRestUntil = Date.now() + 120000; llmRestReason = 'busy'; }
             return null;
         }
     }
@@ -256,6 +259,8 @@ document.addEventListener('DOMContentLoaded', () => {
         off: '  (scripted reply: the model is not connected)',
         busy: '  (scripted reply: the model is busy; try again in a minute)',
         failed: '  (scripted reply: the model did not answer)',
+        spent: '  (scripted reply: your CAIL allowance is used up, or the lab reached its limit)',
+        guests: '  (scripted reply: the guest budget is used up; sign in to use your own allowance)',
     };
     // Cloud answers run one at a time, so a burst of commands cannot stack model calls
     let agentQueue = Promise.resolve();

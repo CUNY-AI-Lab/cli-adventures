@@ -1,14 +1,17 @@
 // POST /api/llm: Kale's speech bubbles and the in-game agent's cloud answers, through the
-// CAIL model gateway. Without a CAIL_GATEWAY_API_KEY secret it answers 503 and the page
-// falls back to its scripted lines, so the game never depends on a model being reachable.
+// CAIL model gateway. Signed-in players draw on their own CAIL allowance and guests on the
+// lab's key. With nobody to pay it answers 503 and the page falls back to its scripted
+// lines, so the game never depends on a model being reachable.
+import { playerCredential, type AccountEnv } from './account.ts';
+import { askGateway, limitResponse, payForCall } from './player-allowance.ts';
 
-export interface LlmEnv {
+export interface LlmEnv extends AccountEnv {
+  // Worker secret: pays for guests only.
   CAIL_GATEWAY_API_KEY?: string;
   // Temporary secret: pays only when the usual key's route is down or refused.
   CAIL_FALLBACK_KEY?: string;
-  CAIL_GATEWAY_URL: string;
+  GATEWAY?: { fetch(request: Request): Promise<Response> };
   LLM_MODEL: string;
-  LLM_LIMITER?: { limit(options: { key: string }): Promise<{ success: boolean }> };
 }
 
 const MAX_BODY = 8_000;
@@ -122,7 +125,8 @@ function sameOrigin(request: Request): boolean {
 export async function handleLlm(request: Request, env: LlmEnv): Promise<Response> {
   if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405, { allow: 'POST' });
   if (!sameOrigin(request)) return json({ error: 'forbidden' }, 403);
-  if (!env.CAIL_GATEWAY_API_KEY && !env.CAIL_FALLBACK_KEY) return json({ error: 'llm_unavailable' }, 503);
+  const { GATEWAY } = env;
+  if (!GATEWAY) return json({ error: 'llm_unavailable' }, 503);
 
   if (env.LLM_LIMITER) {
     const { success } = await env.LLM_LIMITER.limit({ key: request.headers.get('cf-connecting-ip') ?? 'unknown' });
@@ -140,34 +144,21 @@ export async function handleLlm(request: Request, env: LlmEnv): Promise<Response
   const built = buildRequest(body);
   if (!built) return json({ error: 'bad_request' }, 400);
 
+  const player = await playerCredential(request, env);
+  if (player === null && !env.CAIL_GATEWAY_API_KEY && !env.CAIL_FALLBACK_KEY) return json({ error: 'llm_unavailable' }, 503);
+
   const payload = JSON.stringify({ model: env.LLM_MODEL, messages: built.messages, max_tokens: built.maxTokens, temperature: 0.6, stream: false });
-  const send = (key: string) => fetch(`${env.CAIL_GATEWAY_URL.replace(/\/$/, '')}/chat/completions`, {
-    method: 'POST',
-    headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-    body: payload,
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
-  // CAIL_FALLBACK_KEY steps in only when the usual key's route is down or
-  // refused, never when it is rate limited or over its allowance (429).
-  const outage = (status: number) => [401, 403, 500, 502, 503].includes(status);
-  let upstream: Response | null = null;
-  if (env.CAIL_GATEWAY_API_KEY) {
-    try {
-      upstream = await send(env.CAIL_GATEWAY_API_KEY);
-    } catch {
-      upstream = null;
-    }
+  const signal = AbortSignal.timeout(TIMEOUT_MS);
+  let upstream: Response;
+  try {
+    upstream = await payForCall(
+      { player, guest: env.CAIL_GATEWAY_API_KEY, fallback: env.CAIL_FALLBACK_KEY },
+      credential => askGateway(GATEWAY, credential, payload, signal),
+      signal,
+    );
+  } catch (error) {
+    return limitResponse(error, player !== null) ?? json({ error: 'llm_failed' }, 502);
   }
-  if (env.CAIL_FALLBACK_KEY && (!upstream || outage(upstream.status))) {
-    await upstream?.body?.cancel();
-    try {
-      upstream = await send(env.CAIL_FALLBACK_KEY);
-    } catch {
-      upstream = null;
-    }
-  }
-  if (!upstream) return json({ error: 'llm_failed' }, 502);
-  if (!upstream.ok) return json({ error: 'llm_failed', status: upstream.status }, 502);
 
   const data = (await upstream.json().catch(() => null)) as { choices?: { message?: { content?: unknown } }[] } | null;
   const text = cleanReply(data?.choices?.[0]?.message?.content, built.maxChars);

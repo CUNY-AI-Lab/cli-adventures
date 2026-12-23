@@ -8,7 +8,7 @@ The arcade installation deploys directly to Cloudflare Workers at https://cli-ad
 
 - **Runtime:** Cloudflare Workers fetch handler
 - **Static assets:** `index.html` and `static/` are copied to `public/` at build time
-- **Bindings:** `ASSETS`, `RELEASE`, `CAIL_GATEWAY_URL`, `LLM_MODEL` and the `LLM_LIMITER` rate limiter; the optional `CAIL_GATEWAY_API_KEY` secret turns on `/api/llm`. The game itself uses an in-memory browser filesystem saved to localStorage
+- **Bindings:** `ASSETS`, `RELEASE`, `GATEWAY`, `LLM_MODEL` and the `LLM_LIMITER` rate limiter; the optional `CAIL_GATEWAY_API_KEY` secret pays for guests on `/api/llm`; signed-in players use their own allowance (`src/player-allowance.ts`). The game itself uses an in-memory browser filesystem saved to localStorage
 - **Deploy:** `npm run check`, then `npm run deploy`; verify `/health` against the source commit
 
 ## Commands

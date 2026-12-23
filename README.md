@@ -76,13 +76,13 @@ Chapter 1 plays on a real Linux by default: Linux 6.12 with bash, booted inside 
 The arcade installation is https://cli-adventures.ailab-452.workers.dev/.
 Run `npm ci`, `npm run check`, then `npm run deploy`. The Worker serves the game, exposes `/health` with its source release, and answers `POST /api/llm` for Kale and the in-game agent. Games returns to the shared arcade; CUNY Login opens the existing Lab workspace.
 
-To turn the language model on, give the Worker an app key (`sk-cail-…`) from the CAIL Model Access Registry:
+Signed-in players use their own CAIL allowance for Kale and the agent. Guests use the lab's app key (`sk-cail-…`), from the CAIL Model Access Registry:
 
 ```sh
 npx wrangler secret put CAIL_GATEWAY_API_KEY
 ```
 
-The gateway address and model are the `CAIL_GATEWAY_URL` and `LLM_MODEL` vars in `wrangler.jsonc` (`deepseek-v4.1-flash-1214` by default). `/api/llm` only accepts the game's own requests: same-origin (cross-site browser requests are refused), capped input lengths, short replies, and at most 20 requests a minute per visitor (the `LLM_LIMITER` binding). Without the secret it answers 503 and the page uses its scripted lines. For local development, put the key in `.dev.vars`.
+Calls go through the private `GATEWAY` binding to the model in the `LLM_MODEL` var (`deepseek-v4.1-flash-1214` by default). `src/player-allowance.ts` decides who pays and is the same file in all four Arcade games. `CAIL_FALLBACK_KEY` is an optional temporary secret that pays only when the usual route is down, never when a limit is reached. `/api/llm` only accepts the game's own requests: same-origin (cross-site browser requests are refused), capped input lengths, short replies, and at most 20 requests a minute per visitor (the `LLM_LIMITER` binding). Without the key, guests get a 503 and the page uses its scripted lines. For local development, put the key in `.dev.vars`.
 
 ### Static hosting
 
