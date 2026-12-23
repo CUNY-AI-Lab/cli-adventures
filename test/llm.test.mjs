@@ -3,7 +3,7 @@ import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { handleLlm, cleanReply, buildRequest } from '../src/llm.ts';
 
-const ENV = { CAIL_GATEWAY_API_KEY: 'sk-cail-test', CAIL_GATEWAY_URL: 'https://gateway.test/v1', LLM_MODEL: 'deepseek-v4.1-flash-1017' };
+const ENV = { CAIL_GATEWAY_API_KEY: 'sk-cail-test', CAIL_GATEWAY_URL: 'https://gateway.test/v1', LLM_MODEL: 'deepseek-v4.1-flash-1214' };
 const realFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = realFetch; });
 
@@ -35,10 +35,10 @@ test('a sprite request reaches the gateway with the game facts and comes back as
     const calls = fakeGateway("<think>hmm</think>**Close!** Try `ls` to see the folder names.");
     const res = await handleLlm(post(SPRITE), ENV);
     assert.equal(res.status, 200);
-    assert.deepEqual(await res.json(), { text: "Close! Try 'ls' to see the folder names.", model: 'deepseek-v4.1-flash-1017' });
+    assert.deepEqual(await res.json(), { text: "Close! Try 'ls' to see the folder names.", model: 'deepseek-v4.1-flash-1214' });
     assert.equal(calls[0].url, 'https://gateway.test/v1/chat/completions');
     assert.equal(calls[0].init.headers.authorization, 'Bearer sk-cail-test');
-    assert.equal(calls[0].body.model, 'deepseek-v4.1-flash-1017');
+    assert.equal(calls[0].body.model, 'deepseek-v4.1-flash-1214');
     assert.match(calls[0].body.messages[1].content, /Last command: cd docs/);
     assert.match(calls[0].body.messages[0].content, /You are Kale/);
     assert.match(calls[0].body.messages[1].content, /What you may reveal: Use 'cd', then the right name/);
@@ -106,4 +106,26 @@ test('sprite prompts preserve failure context and withhold official answers belo
     assert.match(built.messages[1].content,/Attempts with this command: 3/);
     assert.doesNotMatch(built.messages[1].content,/Official hint|cd secret/);
     assert.match(built.messages[0].content,/missing path does not prove a directory needs creating/);
+});
+
+test('the fallback key steps in when the usual key is refused or unreachable, not when it is rate limited', async () => {
+    const seen = [];
+    let primary = 401;
+    globalThis.fetch = async (url, init) => {
+        seen.push(init.headers.authorization);
+        if (init.headers.authorization === 'Bearer sk-cail-test') return Response.json({ error: 'nope' }, { status: primary });
+        return Response.json({ choices: [{ message: { content: 'Try ls first.' } }] });
+    };
+    const env = { ...ENV, CAIL_FALLBACK_KEY: 'fallback-fixture' };
+    const rescued = await handleLlm(post(SPRITE), env);
+    assert.equal(rescued.status, 200);
+    assert.deepEqual(seen, ['Bearer sk-cail-test', 'Bearer fallback-fixture']);
+    seen.length = 0; primary = 429;
+    const limited = await handleLlm(post(SPRITE), env);
+    assert.equal(limited.status, 502);
+    assert.deepEqual(seen, ['Bearer sk-cail-test']);
+    seen.length = 0;
+    const onlyFallback = await handleLlm(post(SPRITE), { ...env, CAIL_GATEWAY_API_KEY: undefined });
+    assert.equal(onlyFallback.status, 200);
+    assert.deepEqual(seen, ['Bearer fallback-fixture']);
 });

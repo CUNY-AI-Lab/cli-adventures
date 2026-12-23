@@ -4,6 +4,8 @@
 
 export interface LlmEnv {
   CAIL_GATEWAY_API_KEY?: string;
+  // Temporary secret: pays only when the usual key's route is down or refused.
+  CAIL_FALLBACK_KEY?: string;
   CAIL_GATEWAY_URL: string;
   LLM_MODEL: string;
   LLM_LIMITER?: { limit(options: { key: string }): Promise<{ success: boolean }> };
@@ -120,7 +122,7 @@ function sameOrigin(request: Request): boolean {
 export async function handleLlm(request: Request, env: LlmEnv): Promise<Response> {
   if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405, { allow: 'POST' });
   if (!sameOrigin(request)) return json({ error: 'forbidden' }, 403);
-  if (!env.CAIL_GATEWAY_API_KEY) return json({ error: 'llm_unavailable' }, 503);
+  if (!env.CAIL_GATEWAY_API_KEY && !env.CAIL_FALLBACK_KEY) return json({ error: 'llm_unavailable' }, 503);
 
   if (env.LLM_LIMITER) {
     const { success } = await env.LLM_LIMITER.limit({ key: request.headers.get('cf-connecting-ip') ?? 'unknown' });
@@ -138,17 +140,33 @@ export async function handleLlm(request: Request, env: LlmEnv): Promise<Response
   const built = buildRequest(body);
   if (!built) return json({ error: 'bad_request' }, 400);
 
-  let upstream: Response;
-  try {
-    upstream = await fetch(`${env.CAIL_GATEWAY_URL.replace(/\/$/, '')}/chat/completions`, {
-      method: 'POST',
-      headers: { authorization: `Bearer ${env.CAIL_GATEWAY_API_KEY}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ model: env.LLM_MODEL, messages: built.messages, max_tokens: built.maxTokens, temperature: 0.6, stream: false }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-  } catch {
-    return json({ error: 'llm_failed' }, 502);
+  const payload = JSON.stringify({ model: env.LLM_MODEL, messages: built.messages, max_tokens: built.maxTokens, temperature: 0.6, stream: false });
+  const send = (key: string) => fetch(`${env.CAIL_GATEWAY_URL.replace(/\/$/, '')}/chat/completions`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+    body: payload,
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  // CAIL_FALLBACK_KEY steps in only when the usual key's route is down or
+  // refused, never when it is rate limited or over its allowance (429).
+  const outage = (status: number) => [401, 403, 500, 502, 503].includes(status);
+  let upstream: Response | null = null;
+  if (env.CAIL_GATEWAY_API_KEY) {
+    try {
+      upstream = await send(env.CAIL_GATEWAY_API_KEY);
+    } catch {
+      upstream = null;
+    }
   }
+  if (env.CAIL_FALLBACK_KEY && (!upstream || outage(upstream.status))) {
+    await upstream?.body?.cancel();
+    try {
+      upstream = await send(env.CAIL_FALLBACK_KEY);
+    } catch {
+      upstream = null;
+    }
+  }
+  if (!upstream) return json({ error: 'llm_failed' }, 502);
   if (!upstream.ok) return json({ error: 'llm_failed', status: upstream.status }, 502);
 
   const data = (await upstream.json().catch(() => null)) as { choices?: { message?: { content?: unknown } }[] } | null;
