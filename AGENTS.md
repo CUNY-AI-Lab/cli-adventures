@@ -32,7 +32,7 @@ The arcade installation deploys directly to Cloudflare Workers at https://cli-ad
 - `static/realterm.js` — the real terminal adapter (`RealTerminal`): the v86 backend, and a stub for the lab sandbox service
 - `static/realchapters.js` — chapters played on the real terminal (`RealChapters`): setup scripts and checks against real files
 - `static/vm/` — emulator, BIOS, kernel and initrd for the real terminal (built by `vm/build.sh`; see `vm/README.md`)
-- `static/style.css` — layout and theme; `static/suite-navigation.css` is shared with the arcade
+- `static/style.css` — game layout and terminal typography. The branded Arcade header uses `static/arcade-header.css` and `static/cail-logo-white.png`, shared with the other game projects.
 - `test/` — engine tests
 - `public/` — build output (gitignored)
 
